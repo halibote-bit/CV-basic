@@ -23,6 +23,9 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
+from show_single_image import show_single_image_cv2, show_single_image_tkinter
+from show_multi_images import show_multi_images_cv2, show_multi_images_tkinter
+
 # ---------------- 配色(贴近讲义界面) ----------------
 C_BLUE    = "#1F4E9C"   # 主菜单按钮蓝
 C_BLUE_D  = "#173D7A"   # 悬停/按下深蓝
@@ -110,8 +113,8 @@ class MainForm(tk.Tk):
                             fg=C_WHITE, bg=C_BLUE,
                             activeforeground=C_WHITE, activebackground=C_BLUE_D,
                             bd=0, highlightthickness=0,
-                            cursor="hand2", padx=16, pady=4,
-                            command=lambda b=builder: self._open_menu(btn, b))
+                            cursor="hand2", padx=16, pady=4)
+            btn.configure(command=lambda b=builder, btn=btn: self._open_menu(btn, b))
             btn.pack(side="left", fill="y")
 
     def _build_body(self):
@@ -173,8 +176,11 @@ class MainForm(tk.Tk):
                          command=self._func("图像处理基础", "ch2_basics"))
         # 弹出式窗体: 单独弹出一个独立窗口来演示
         menu.add_command(label="弹出式窗体", command=self._cmd_popup)
-        menu.add_command(label="多图像显示",
-                         command=self._func("多图像显示", "ch2_multi_view"))
+        menu.add_separator()
+        menu.add_command(label="单图像显示（OpenCV）", command=show_single_image_cv2)
+        menu.add_command(label="单图像显示（Tkinter）", command=show_single_image_tkinter)
+        menu.add_command(label="多图像显示（OpenCV）", command=show_multi_images_cv2)
+        menu.add_command(label="多图像显示（Tkinter）", command=show_multi_images_tkinter)
         menu.add_separator()
         menu.add_command(label="Exam02-1",
                          command=self._exam("Exam02-1", "图像处理基础"))
