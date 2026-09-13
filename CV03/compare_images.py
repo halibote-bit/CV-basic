@@ -6,7 +6,7 @@ from PIL import Image
 
 
 CV03_DIR = Path(__file__).resolve().parent
-COMB_PATH = CV03_DIR / "comb_15.bmp"
+COMB_PATH = CV03_DIR / "图3.2-0.bmp"
 
 
 def extract_watermark(comb_path=COMB_PATH):
