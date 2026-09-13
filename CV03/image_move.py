@@ -11,7 +11,7 @@ import numpy as np
 from PIL import Image, ImageTk
 
 
-IMAGE_PATH = Path(__file__).resolve().parent.parent / "test.jpg"
+IMAGE_PATH = Path(__file__).resolve().parent / "test.jpg"
 
 
 def move_image(image_array, move_x, move_y):
