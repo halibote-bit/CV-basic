@@ -6,6 +6,10 @@ import numpy as np
 from PIL import Image, ImageTk
 import cv2
 
+# 单图显示窗口的最大尺寸（约为屏幕四分之一大小，直接使用固定参数，可按需调整）
+DISPLAY_MAX_W = 800
+DISPLAY_MAX_H = 600
+
 
 def safe_cv2_read(path):
     if not path:
@@ -60,6 +64,17 @@ def show_single_image_cv2():
         return
 
     title = os.path.basename(path)
+
+    # 按固定最大尺寸等比缩小，保证整幅图像在小窗口中完整可见
+    h, w = img.shape[:2]
+    scale = min(DISPLAY_MAX_W / w, DISPLAY_MAX_H / h, 1.0)
+    win_w = max(1, int(w * scale))
+    win_h = max(1, int(h * scale))
+    if scale < 1.0:
+        img = cv2.resize(img, (win_w, win_h), interpolation=cv2.INTER_AREA)
+
+    cv2.namedWindow(title, cv2.WINDOW_NORMAL)
+    cv2.resizeWindow(title, win_w, win_h)
     cv2.imshow(title, img)
     cv2.waitKey(0)
     cv2.destroyAllWindows()
@@ -72,19 +87,18 @@ def show_single_image_tkinter():
 
     try:
         image = Image.open(path)
-        max_w = 900
-        max_h = 600
-        scale = min(1.0, max_w / image.width, max_h / image.height)
+        scale = min(DISPLAY_MAX_W / image.width, DISPLAY_MAX_H / image.height, 1.0)
         target_size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
         resized = image.resize(target_size, Image.Resampling.LANCZOS)
         photo = ImageTk.PhotoImage(resized)
 
         win = tk.Toplevel()
         win.title(os.path.basename(path))
-        win.geometry(f"{target_size[0] + 30}x{target_size[1] + 40}")
+        win.resizable(False, False)
+        win.geometry(f"{target_size[0]}x{target_size[1]}")
         label = tk.Label(win, image=photo)
         label.image = photo
-        label.pack(padx=10, pady=10)
+        label.pack()
         win.grab_set()
         win.wait_window()
     except Exception as exc:

@@ -29,6 +29,36 @@ def safe_cv2_read(path):
     return None
 
 
+# 多图显示固定尺寸：左半放一张图，右半上下各放一张图（一次最多显示三张）
+COLLAGE_W = 960
+COLLAGE_H = 540
+LEFT_W = COLLAGE_W // 2
+RIGHT_W = COLLAGE_W - LEFT_W
+HALF_H = COLLAGE_H // 2
+
+
+def _to_bgr3(img):
+    if img.ndim == 2:
+        return cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
+    if img.shape[2] == 4:
+        return cv2.cvtColor(img, cv2.COLOR_BGRA2BGR)
+    return img
+
+
+def _fit_to_box(img, box_w, box_h):
+    h, w = img.shape[:2]
+    scale = min(box_w / w, box_h / h)
+    size = (max(1, int(w * scale)), max(1, int(h * scale)))
+    return cv2.resize(img, size, interpolation=cv2.INTER_AREA)
+
+
+def _paste_center(canvas, img, x, y, box_w, box_h):
+    ih, iw = img.shape[:2]
+    ox = x + (box_w - iw) // 2
+    oy = y + (box_h - ih) // 2
+    canvas[oy:oy + ih, ox:ox + iw] = img
+
+
 def choose_image_paths(title="选择图片"):
     root = tk.Tk()
     root.withdraw()
@@ -54,18 +84,33 @@ def show_multi_images_cv2():
     if not paths:
         return
 
+    # 一次最多取三张：左半一张，右半上下各一张，合成到同一个窗口
+    paths = paths[:3]
+    collage = np.full((COLLAGE_H, COLLAGE_W, 3), 40, dtype=np.uint8)
+    boxes = [
+        (0, 0, LEFT_W, COLLAGE_H),                 # 左半
+        (LEFT_W, 0, RIGHT_W, HALF_H),              # 右上
+        (LEFT_W, HALF_H, RIGHT_W, COLLAGE_H - HALF_H),  # 右下
+    ]
+
     opened = 0
-    for path in paths:
+    for path, (x, y, box_w, box_h) in zip(paths, boxes):
         img = safe_cv2_read(path)
         if img is None:
             continue
-        cv2.imshow(os.path.basename(path), img)
+        img = _to_bgr3(img)
+        img = _fit_to_box(img, box_w, box_h)
+        _paste_center(collage, img, x, y, box_w, box_h)
         opened += 1
 
     if opened == 0:
         show_error("没有成功读取任何图片。")
         return
 
+    title = "多图像显示（左一右二）"
+    cv2.namedWindow(title, cv2.WINDOW_NORMAL)
+    cv2.resizeWindow(title, COLLAGE_W, COLLAGE_H)
+    cv2.imshow(title, collage)
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
@@ -75,41 +120,51 @@ def show_multi_images_tkinter():
     if not paths:
         return
 
+    # 一次最多取三张：左半一张，右半上下各一张，放在同一个框里
+    paths = paths[:3]
+
     win = tk.Toplevel()
-    win.title("多图像显示")
-    win.geometry("960x540")
+    win.title("多图像显示（左一右二）")
+    win.resizable(False, False)
 
-    canvas = tk.Canvas(win)
-    vbar = tk.Scrollbar(win, orient="vertical", command=canvas.yview)
-    hbar = tk.Scrollbar(win, orient="horizontal", command=canvas.xview)
-    canvas.configure(yscrollcommand=vbar.set, xscrollcommand=hbar.set)
+    body = tk.Frame(win, bd=1, relief="solid")
+    body.pack(padx=8, pady=8)
 
-    content = tk.Frame(canvas)
-    canvas.create_window((0, 0), window=content, anchor="nw")
+    left = tk.Frame(body, width=LEFT_W, height=COLLAGE_H, bd=1, relief="solid")
+    left.grid(row=0, column=0, rowspan=2)
+    left.grid_propagate(False)
 
-    for path in paths:
-        frame = tk.Frame(content, bd=1, relief="solid", padx=10, pady=10)
-        frame.pack(fill="x", pady=6, padx=8)
+    right_top = tk.Frame(body, width=RIGHT_W, height=HALF_H, bd=1, relief="solid")
+    right_top.grid(row=0, column=1)
+    right_top.grid_propagate(False)
 
-        try:
-            img = Image.open(path)
-            img.thumbnail((180, 140))
-            photo = ImageTk.PhotoImage(img)
-            label = tk.Label(frame, image=photo)
-            label.image = photo
-            label.pack(side="left")
-        except Exception:
-            missing = tk.Label(frame, text="图片加载失败", width=18, height=6, bg="#f0f0f0")
-            missing.pack(side="left")
+    right_bottom = tk.Frame(body, width=RIGHT_W, height=COLLAGE_H - HALF_H, bd=1, relief="solid")
+    right_bottom.grid(row=1, column=1)
+    right_bottom.grid_propagate(False)
 
-        name = os.path.basename(path)
-        tk.Label(frame, text=name, justify="left", anchor="w", font=("Microsoft YaHei", 10), width=40).pack(
-            side="left", padx=(12, 0), fill="x", expand=True
-        )
+    slots = [
+        (left, LEFT_W, COLLAGE_H),
+        (right_top, RIGHT_W, HALF_H),
+        (right_bottom, RIGHT_W, COLLAGE_H - HALF_H),
+    ]
+    for index, (frame, box_w, box_h) in enumerate(slots):
+        if index < len(paths):
+            _place_image(frame, paths[index], box_w, box_h)
+        else:
+            tk.Label(frame, text="（未选择图片）", bg="#f0f0f0", fg="#888888").pack(expand=True)
 
-    content.update_idletasks()
-    canvas.config(scrollregion=canvas.bbox("all"))
-    canvas.pack(side="left", fill="both", expand=True)
-    vbar.pack(side="right", fill="y")
-    hbar.pack(side="bottom", fill="x")
     win.grab_set()
+
+
+def _place_image(frame, path, box_w, box_h):
+    try:
+        img = Image.open(path).convert("RGB")
+        scale = min(box_w / img.width, box_h / img.height)
+        size = (max(1, int(img.width * scale)), max(1, int(img.height * scale)))
+        img = img.resize(size, Image.Resampling.LANCZOS)
+        photo = ImageTk.PhotoImage(img)
+        label = tk.Label(frame, image=photo, bg="#000000")
+        label.image = photo
+        label.pack(expand=True)
+    except Exception:
+        tk.Label(frame, text="图片加载失败", bg="#f0f0f0", fg="#888888").pack(expand=True)
