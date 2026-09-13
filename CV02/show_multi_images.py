@@ -7,18 +7,17 @@ from PIL import Image, ImageTk
 import cv2
 
 
-def _safe_cv2_read(path):
-    """兼容中文路径和 Windows 路径编码问题。"""
+def safe_cv2_read(path):
     if not path:
         return None
 
-    normalized = os.path.abspath(path)
-    img = cv2.imread(normalized)
+    full_path = os.path.abspath(path)
+    img = cv2.imread(full_path)
     if img is not None:
         return img
 
     try:
-        with open(normalized, "rb") as f:
+        with open(full_path, "rb") as f:
             data = f.read()
         arr = np.frombuffer(data, dtype=np.uint8)
         img = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED)
@@ -30,7 +29,7 @@ def _safe_cv2_read(path):
     return None
 
 
-def _choose_image_paths(title="选择图片"):
+def choose_image_paths(title="选择图片"):
     root = tk.Tk()
     root.withdraw()
     root.update()
@@ -43,7 +42,7 @@ def _choose_image_paths(title="选择图片"):
     return list(paths)
 
 
-def _show_error(message):
+def show_error(message):
     root = tk.Tk()
     root.withdraw()
     messagebox.showerror("错误", message, parent=root)
@@ -51,20 +50,20 @@ def _show_error(message):
 
 
 def show_multi_images_cv2():
-    paths = _choose_image_paths("多图像显示（OpenCV）")
+    paths = choose_image_paths("多图像显示（OpenCV）")
     if not paths:
         return
 
     opened = 0
     for path in paths:
-        img = _safe_cv2_read(path)
+        img = safe_cv2_read(path)
         if img is None:
             continue
         cv2.imshow(os.path.basename(path), img)
         opened += 1
 
     if opened == 0:
-        _show_error("没有成功读取任何图片。")
+        show_error("没有成功读取任何图片。")
         return
 
     cv2.waitKey(0)
@@ -72,7 +71,7 @@ def show_multi_images_cv2():
 
 
 def show_multi_images_tkinter():
-    paths = _choose_image_paths("多图像显示（Tkinter）")
+    paths = choose_image_paths("多图像显示（Tkinter）")
     if not paths:
         return
 

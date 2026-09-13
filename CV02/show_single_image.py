@@ -7,18 +7,17 @@ from PIL import Image, ImageTk
 import cv2
 
 
-def _safe_cv2_read(path):
-    """兼容中文路径和 Windows 路径编码问题。"""
+def safe_cv2_read(path):
     if not path:
         return None
 
-    normalized = os.path.abspath(path)
-    img = cv2.imread(normalized)
+    full_path = os.path.abspath(path)
+    img = cv2.imread(full_path)
     if img is not None:
         return img
 
     try:
-        with open(normalized, "rb") as f:
+        with open(full_path, "rb") as f:
             data = f.read()
         arr = np.frombuffer(data, dtype=np.uint8)
         img = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED)
@@ -30,7 +29,7 @@ def _safe_cv2_read(path):
     return None
 
 
-def _choose_image_path(title="选择图片"):
+def choose_image_path(title="选择图片"):
     root = tk.Tk()
     root.withdraw()
     root.update()
@@ -43,7 +42,7 @@ def _choose_image_path(title="选择图片"):
     return path
 
 
-def _show_error(message):
+def show_error(message):
     root = tk.Tk()
     root.withdraw()
     messagebox.showerror("错误", message, parent=root)
@@ -51,13 +50,13 @@ def _show_error(message):
 
 
 def show_single_image_cv2():
-    path = _choose_image_path("单图像显示（OpenCV）")
+    path = choose_image_path("单图像显示（OpenCV）")
     if not path:
         return
 
-    img = _safe_cv2_read(path)
+    img = safe_cv2_read(path)
     if img is None:
-        _show_error(f"无法读取图片：{path}\n请确认文件路径和文件格式正确，中文路径也已兼容处理。")
+        show_error(f"无法读取图片：{path}\n请确认文件路径和文件格式正确，中文路径已兼容处理。")
         return
 
     title = os.path.basename(path)
@@ -67,17 +66,17 @@ def show_single_image_cv2():
 
 
 def show_single_image_tkinter():
-    path = _choose_image_path("单图像显示（Tkinter）")
+    path = choose_image_path("单图像显示（Tkinter）")
     if not path:
         return
 
     try:
-        im = Image.open(path)
+        image = Image.open(path)
         max_w = 900
         max_h = 600
-        scale = min(1.0, max_w / im.width, max_h / im.height)
-        target_size = (max(1, int(im.width * scale)), max(1, int(im.height * scale)))
-        resized = im.resize(target_size, Image.Resampling.LANCZOS)
+        scale = min(1.0, max_w / image.width, max_h / image.height)
+        target_size = (max(1, int(image.width * scale)), max(1, int(image.height * scale)))
+        resized = image.resize(target_size, Image.Resampling.LANCZOS)
         photo = ImageTk.PhotoImage(resized)
 
         win = tk.Toplevel()
@@ -89,4 +88,4 @@ def show_single_image_tkinter():
         win.grab_set()
         win.wait_window()
     except Exception as exc:
-        _show_error(f"图片显示失败：{exc}")
+        show_error(f"图片显示失败：{exc}")
