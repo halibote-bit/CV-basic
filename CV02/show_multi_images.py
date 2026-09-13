@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 
 import numpy as np
-from PIL import Image, ImageTk
+from PIL import Image, ImageDraw, ImageFont, ImageTk
 import cv2
 
 
@@ -36,6 +36,32 @@ LEFT_W = COLLAGE_W // 2
 RIGHT_W = COLLAGE_W - LEFT_W
 HALF_H = COLLAGE_H // 2
 
+# 每张图顶部标题栏高度（用于显示文件名，支持中文）
+TITLE_BAR_H = 30
+
+# OpenCV 窗口标题用英文：OpenCV 不支持中文标题，会显示成乱码，
+# 中文文件名改为绘制在每张图顶部的标题栏中。
+CV2_WINDOW_TITLE = "Multiple Images (OpenCV)"
+
+# 绘制中文标题所用的字体（Windows 自带字体，按顺序回退）
+_FONT_CANDIDATES = [
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\msyh.ttf",
+    r"C:\Windows\Fonts\simhei.ttf",
+    r"C:\Windows\Fonts\simsun.ttc",
+]
+
+
+def _load_cjk_font(size):
+    """加载一个支持中文的字体，找不到时回退到 Pillow 默认字体。"""
+    for font_path in _FONT_CANDIDATES:
+        if os.path.exists(font_path):
+            try:
+                return ImageFont.truetype(font_path, size)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
 
 def _to_bgr3(img):
     if img.ndim == 2:
@@ -57,6 +83,16 @@ def _paste_center(canvas, img, x, y, box_w, box_h):
     ox = x + (box_w - iw) // 2
     oy = y + (box_h - ih) // 2
     canvas[oy:oy + ih, ox:ox + iw] = img
+
+
+def _add_title_bar(img_bgr, title, bar_h=TITLE_BAR_H):
+    """在图像顶部绘制一条标题栏并返回新的 BGR 图像（用 Pillow 绘制，支持中文）。"""
+    pil_img = Image.fromarray(cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB))
+    canvas = Image.new("RGB", (pil_img.width, pil_img.height + bar_h), (32, 32, 32))
+    canvas.paste(pil_img, (0, bar_h))
+    draw = ImageDraw.Draw(canvas)
+    draw.text((8, (bar_h - 18) // 2), title, font=_load_cjk_font(16), fill=(255, 255, 255))
+    return cv2.cvtColor(np.array(canvas), cv2.COLOR_RGB2BGR)
 
 
 def choose_image_paths(title="选择图片"):
@@ -99,7 +135,9 @@ def show_multi_images_cv2():
         if img is None:
             continue
         img = _to_bgr3(img)
-        img = _fit_to_box(img, box_w, box_h)
+        # 预留标题栏高度做等比缩放，再把中文文件名绘制到每张图顶部
+        img = _fit_to_box(img, box_w, max(1, box_h - TITLE_BAR_H))
+        img = _add_title_bar(img, os.path.basename(path))
         _paste_center(collage, img, x, y, box_w, box_h)
         opened += 1
 
@@ -107,10 +145,9 @@ def show_multi_images_cv2():
         show_error("没有成功读取任何图片。")
         return
 
-    title = "多图像显示（左一右二）"
-    cv2.namedWindow(title, cv2.WINDOW_NORMAL)
-    cv2.resizeWindow(title, COLLAGE_W, COLLAGE_H)
-    cv2.imshow(title, collage)
+    cv2.namedWindow(CV2_WINDOW_TITLE, cv2.WINDOW_NORMAL)
+    cv2.resizeWindow(CV2_WINDOW_TITLE, COLLAGE_W, COLLAGE_H)
+    cv2.imshow(CV2_WINDOW_TITLE, collage)
     cv2.waitKey(0)
     cv2.destroyAllWindows()
 
@@ -157,9 +194,12 @@ def show_multi_images_tkinter():
 
 
 def _place_image(frame, path, box_w, box_h):
+    # 顶部显示图片文件名（中文标题，Tkinter 对中文支持良好）
+    tk.Label(frame, text=os.path.basename(path), bg="#203050", fg="#FFFFFF",
+             font=("Microsoft YaHei", 10), anchor="w").pack(fill="x")
     try:
         img = Image.open(path).convert("RGB")
-        scale = min(box_w / img.width, box_h / img.height)
+        scale = min(box_w / img.width, (box_h - TITLE_BAR_H) / img.height)
         size = (max(1, int(img.width * scale)), max(1, int(img.height * scale)))
         img = img.resize(size, Image.Resampling.LANCZOS)
         photo = ImageTk.PhotoImage(img)
