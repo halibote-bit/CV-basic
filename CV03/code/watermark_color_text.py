@@ -10,8 +10,8 @@
     输出必须是 BMP/PNG 等无损格式，JPEG 的有损压缩会把最低位冲掉。
 
 用法：
-    python watermark_color_text.py               # 处理后弹窗，便于截屏
-    python watermark_color_text.py --no-window   # 不开窗口
+    python code/watermark_color_text.py               # 处理后弹窗，便于截屏
+    python code/watermark_color_text.py --no-window   # 不开窗口
 """
 from pathlib import Path
 import sys
@@ -21,10 +21,12 @@ import numpy as np
 from PIL import Image, ImageTk
 
 
-CV03_DIR = Path(__file__).resolve().parent
-IMAGE_PATH = CV03_DIR / "test.jpg"
-TEXT_PATH = CV03_DIR / "article.txt"
-OUTPUT_PATH = CV03_DIR / "color_text_watermarked.bmp"
+CV03_DIR = Path(__file__).resolve().parents[1]  # CV03 根目录
+IMAGES_DIR = CV03_DIR / "images"                # 图片素材与生成结果
+TEXT_DIR = CV03_DIR / "text"                    # 文本素材
+IMAGE_PATH = IMAGES_DIR / "test.jpg"
+TEXT_PATH = TEXT_DIR / "article.txt"
+OUTPUT_PATH = IMAGES_DIR / "color_text_watermarked.bmp"
 HEADER_BITS = 32  # 文件头：用 32 位记录文章一共多少位
 
 

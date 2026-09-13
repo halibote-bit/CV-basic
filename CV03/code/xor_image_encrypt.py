@@ -14,11 +14,12 @@ import numpy as np
 from PIL import Image
 
 
-CV03_DIR = Path(__file__).resolve().parent
-IMAGE_PATH = CV03_DIR.parent / "test.jpg"
-KEY_PATH = CV03_DIR / "xor_key.bmp"
-ENCRYPTED_PATH = CV03_DIR / "xor_encrypted.bmp"
-DECRYPTED_PATH = CV03_DIR / "xor_decrypted.bmp"
+CV03_DIR = Path(__file__).resolve().parents[1]  # CV03 根目录
+IMAGES_DIR = CV03_DIR / "images"                # 图片素材与生成结果
+IMAGE_PATH = IMAGES_DIR / "test.jpg"
+KEY_PATH = IMAGES_DIR / "xor_key.bmp"
+ENCRYPTED_PATH = IMAGES_DIR / "xor_encrypted.bmp"
+DECRYPTED_PATH = IMAGES_DIR / "xor_decrypted.bmp"
 
 
 def xor_image(image_array, key_array):
