@@ -1,7 +1,8 @@
-"""3.1 图像沿垂直、水平和斜向连续移动。
+"""3.1 图像沿垂直、水平和斜向移动。
 
 使用 np.roll 将移出边界的像素从另一侧补回，因此图像中不会出现空白。
-运行本文件后，窗口会依次演示向下、向右和右下方移动。
+运行本文件后，每点击一次窗口，图像会沿当前方向移动一步；
+移动 50 步后自动切换到下一个方向（下、右、右下循环）。
 """
 from pathlib import Path
 import tkinter as tk
@@ -23,7 +24,7 @@ def run_demo(image_path=IMAGE_PATH):
     original = np.array(image)
 
     window = tk.Tk()
-    window.title("3.1 图像连续移动")
+    window.title("3.1 图像移动（点击一次移动一步）")
     label = tk.Label(window)
     label.pack()
 
@@ -31,21 +32,27 @@ def run_demo(image_path=IMAGE_PATH):
     direction_index = 0
     distance = 0
 
-    def update():
+    holder = {}  # 保存 PhotoImage 引用，防止被垃圾回收
+
+    def show(image_array):
+        photo = ImageTk.PhotoImage(Image.fromarray(image_array))
+        label.configure(image=photo)
+        holder["photo"] = photo
+
+    def step(event=None):
+        """点击一次，沿当前方向移动一步。"""
         nonlocal direction_index, distance
         move_x, move_y = directions[direction_index]
         moved = move_image(original, distance * move_x, distance * move_y)
-        photo = ImageTk.PhotoImage(Image.fromarray(moved))
-        label.configure(image=photo)
-        label.image = photo
+        show(moved)
 
         distance += 1
         if distance == 50:
             distance = 0
             direction_index = (direction_index + 1) % len(directions)
-        window.after(60, update)
 
-    update()
+    show(original)  # 先显示原图
+    window.bind("<Button-1>", step)  # 点击窗口任意位置触发一次移动
     window.mainloop()
 
 
