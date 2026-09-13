@@ -121,16 +121,22 @@ def menu_file(menu):
 
 
 def menu_ch2(menu):
-    menu.add_command(label="图像处理基础", command=func_run("图像处理基础", "ch2_basics"))
-    menu.add_command(label="弹出式窗体", command=cmd_popup)
-    menu.add_separator()
-    menu.add_command(label="单图像显示（OpenCV）", command=show_single_image_cv2)
-    menu.add_command(label="单图像显示（Tkinter）", command=show_single_image_tkinter)
-    menu.add_command(label="多图像显示（OpenCV）", command=show_multi_images_cv2)
-    menu.add_command(label="多图像显示（Tkinter）", command=show_multi_images_tkinter)
-    menu.add_separator()
-    menu.add_command(label="Exam02-1", command=exam_run("Exam02-1", "图像处理基础"))
-    menu.add_command(label="…", state="disabled")
+    # 单图像显示：级联子菜单，保留 OpenCV / Tkinter 两种实现
+    single_menu = tk.Menu(menu, tearoff=0, bg=C_MENU_BG, fg=C_MENU_FG,
+                          activebackground=C_BLUE, activeforeground=C_WHITE,
+                          bd=1, relief="solid", font=("Microsoft YaHei", 10))
+    single_menu.add_command(label="OpenCV 实现", command=show_single_image_cv2)
+    single_menu.add_command(label="Tkinter 实现", command=show_single_image_tkinter)
+
+    # 多图像显示：级联子菜单，保留 OpenCV / Tkinter 两种实现
+    multi_menu = tk.Menu(menu, tearoff=0, bg=C_MENU_BG, fg=C_MENU_FG,
+                         activebackground=C_BLUE, activeforeground=C_WHITE,
+                         bd=1, relief="solid", font=("Microsoft YaHei", 10))
+    multi_menu.add_command(label="OpenCV 实现", command=show_multi_images_cv2)
+    multi_menu.add_command(label="Tkinter 实现", command=show_multi_images_tkinter)
+
+    menu.add_cascade(label="单图像显示", menu=single_menu)
+    menu.add_cascade(label="多图像显示", menu=multi_menu)
 
 
 def menu_ch3(menu):
