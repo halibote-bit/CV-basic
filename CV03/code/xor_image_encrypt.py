@@ -15,11 +15,12 @@ from PIL import Image
 
 
 CV03_DIR = Path(__file__).resolve().parents[1]  # CV03 根目录
-IMAGES_DIR = CV03_DIR / "images"                # 图片素材与生成结果
-IMAGE_PATH = IMAGES_DIR / "test.jpg"
-KEY_PATH = IMAGES_DIR / "xor_key.bmp"
-ENCRYPTED_PATH = IMAGES_DIR / "xor_encrypted.bmp"
-DECRYPTED_PATH = IMAGES_DIR / "xor_decrypted.bmp"
+IMAGES_DIR = CV03_DIR / "images"                # 图片目录
+ENCRYPT_DIR = IMAGES_DIR / "encrypt"            # 加密相关图片
+IMAGE_PATH = IMAGES_DIR / "shared" / "test.jpg" # 公共素材图片
+KEY_PATH = ENCRYPT_DIR / "xor_key.bmp"
+ENCRYPTED_PATH = ENCRYPT_DIR / "xor_encrypted.bmp"
+DECRYPTED_PATH = ENCRYPT_DIR / "xor_decrypted.bmp"
 
 
 def xor_image(image_array, key_array):
@@ -61,6 +62,7 @@ def encrypt_and_decrypt(image_path=None, key_path=None):
     encrypted = xor_image(original, key)
     decrypted = xor_image(encrypted, key)
 
+    ENCRYPT_DIR.mkdir(parents=True, exist_ok=True)
     Image.fromarray(key).save(KEY_PATH)
     Image.fromarray(encrypted).save(ENCRYPTED_PATH)
     Image.fromarray(decrypted).save(DECRYPTED_PATH)

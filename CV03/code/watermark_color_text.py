@@ -22,11 +22,12 @@ from PIL import Image, ImageTk
 
 
 CV03_DIR = Path(__file__).resolve().parents[1]  # CV03 根目录
-IMAGES_DIR = CV03_DIR / "images"                # 图片素材与生成结果
+IMAGES_DIR = CV03_DIR / "images"                # 图片目录
+WATERMARK_DIR = IMAGES_DIR / "watermark"        # 水印相关图片
 TEXT_DIR = CV03_DIR / "text"                    # 文本素材
-IMAGE_PATH = IMAGES_DIR / "test.jpg"
+IMAGE_PATH = IMAGES_DIR / "shared" / "test.jpg"                # 公共素材图片
 TEXT_PATH = TEXT_DIR / "article.txt"
-OUTPUT_PATH = IMAGES_DIR / "color_text_watermarked.bmp"
+OUTPUT_PATH = WATERMARK_DIR / "color_text_watermarked.bmp"
 HEADER_BITS = 32  # 文件头：用 32 位记录文章一共多少位
 
 
@@ -79,6 +80,7 @@ def embed_text(image_path, text, output_path):
     blue = pixels.reshape(-1)[2::3]
     blue[:all_bits.size] = (blue[:all_bits.size] & 0xFE) | all_bits
 
+    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     watermarked = Image.fromarray(pixels)
     watermarked.save(output_path)  # BMP 无损，最低位不会被破坏
     print("含水印彩色图已保存：", output_path.name)

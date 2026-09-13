@@ -20,10 +20,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 CV03_DIR = Path(__file__).resolve().parents[1]  # CV03 根目录
-IMAGES_DIR = CV03_DIR / "images"                # 图片素材与生成结果
-COMB_PATH = IMAGES_DIR / "图3.2-0.bmp"                     # 原始图片（水印载体）
-WATERMARK_PATH = IMAGES_DIR / "watermark_text.png"         # 生成的黑白水印图
-WATERMARKED_PATH = IMAGES_DIR / "图3.2-0_watermarked.bmp"  # 藏好水印的图片
+IMAGES_DIR = CV03_DIR / "images"                # 图片目录
+WATERMARK_DIR = IMAGES_DIR / "watermark"        # 水印相关图片
+COMB_PATH = WATERMARK_DIR / "图3.2-0.bmp"                     # 原始图片（水印载体）
+WATERMARK_PATH = WATERMARK_DIR / "watermark_text.png"         # 生成的黑白水印图
+WATERMARKED_PATH = WATERMARK_DIR / "图3.2-0_watermarked.bmp"  # 藏好水印的图片
 
 WATERMARK_TEXT = "视觉感知"       # 水印内容
 FALLBACK_TEXT = "CV 3.2 LSB"      # 找不到中文字体时改用的英文水印
@@ -116,7 +117,7 @@ def extract_watermark(image_path: Path | str = COMB_PATH):
     print("图片尺寸：", image.shape[1], "x", image.shape[0], "  通道数：", image.shape[2])
 
     watermark = ((image & 1) * 255).astype(np.uint8)
-    output_path = IMAGES_DIR / f"{image_path.stem}_bit0.png"
+    output_path = WATERMARK_DIR / f"{image_path.stem}_bit0.png"
     Image.fromarray(watermark).save(output_path)
 
     print("水印图已保存：", output_path.name)

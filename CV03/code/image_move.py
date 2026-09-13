@@ -12,7 +12,7 @@ from PIL import Image, ImageTk
 
 
 IMAGES_DIR = Path(__file__).resolve().parents[1] / "images"  # CV03/images
-IMAGE_PATH = IMAGES_DIR / "test.jpg"
+IMAGE_PATH = IMAGES_DIR / "shared" / "test.jpg"             # 公共素材
 
 
 def move_image(image_array, move_x, move_y):
