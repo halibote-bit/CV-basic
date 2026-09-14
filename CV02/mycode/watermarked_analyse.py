@@ -25,6 +25,8 @@ WATERMARK_DIR = IMAGES_DIR / "watermark"        # 水印相关图片
 COMB_PATH = WATERMARK_DIR / "图3.2-0.bmp"                     # 原始图片（水印载体）
 WATERMARK_PATH = WATERMARK_DIR / "watermark_text.png"         # 生成的黑白水印图
 WATERMARKED_PATH = WATERMARK_DIR / "图3.2-0_watermarked.bmp"  # 藏好水印的图片
+EXTRACTED_PATH = WATERMARK_DIR / "图3.2-0_watermarked_bit0.png"  # 提取出的水印（固定名，覆盖上一次）
+NOISE_PATH = WATERMARK_DIR / "图3.2-0_bit0.png"                  # 原图对照噪声（固定名，覆盖上一次）
 
 WATERMARK_TEXT = "视觉感知"       # 水印内容
 FALLBACK_TEXT = "CV 3.2 LSB"      # 找不到中文字体时改用的英文水印
@@ -109,16 +111,21 @@ def embed_watermark(cover_path=COMB_PATH, watermark=None, output_path=WATERMARKE
     return watermarked
 
 
-def extract_watermark(image_path: Path | str = COMB_PATH):
-    """提取水印：取出每个像素的最低 1 位并放大成黑白水印图。"""
+def extract_watermark(image_path: Path | str = COMB_PATH, output_path: Path | str | None = None):
+    """提取水印：取出每个像素的最低 1 位并放大成黑白水印图。
+
+    输出文件名固定（默认为 EXTRACTED_PATH），重复运行只会覆盖上一次生成的文件，
+    不会因为输入图片不同而在目录里堆积一堆 *_bit0.png。
+    """
     image_path = Path(image_path)
+    output_path = Path(output_path) if output_path is not None else EXTRACTED_PATH
     image = np.array(Image.open(image_path).convert("RGB"))
     print("待处理图片：", image_path.name)
     print("图片尺寸：", image.shape[1], "x", image.shape[0], "  通道数：", image.shape[2])
 
     watermark = ((image & 1) * 255).astype(np.uint8)
-    output_path = WATERMARK_DIR / f"{image_path.stem}_bit0.png"
-    Image.fromarray(watermark).save(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(watermark).save(output_path)  # 同名直接覆盖
 
     print("水印图已保存：", output_path.name)
     print("白色像素数：", int((watermark != 0).sum()))
@@ -141,13 +148,13 @@ def run():
 
     print("=" * 64)
     print("第 3 步：从含水印图片中提取水印")
-    extracted = extract_watermark(WATERMARKED_PATH)
+    extracted = extract_watermark(WATERMARKED_PATH, EXTRACTED_PATH)
     same = bool(np.all((extracted > 127) == (watermark > 127)[:, :, None]))
     print("提取结果与原始水印是否完全一致：", same)
 
     print("=" * 64)
     print("对照：原图本来没藏水印，对它取最低位只能得到噪声")
-    extract_watermark(COMB_PATH)
+    extract_watermark(COMB_PATH, NOISE_PATH)
     return watermark, extracted
 
 
