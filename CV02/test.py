@@ -6,17 +6,26 @@ def printit():
 root=tk.Tk()
 root.title('你好')
 
+choose=1
 
 
 mainmenu=tk.Menu(root)
 
+if choose==1:
+    file_menu=tk.Menu(mainmenu)
+
+    file_menu.add_command(label='open',command=printit)
+
+    mainmenu.add_cascade(label='文件',menu=file_menu)
+    mainmenu.add_cascade(label='第一章')
 
 
-file_menu=tk.Menu(mainmenu)
+if choose==0:
+    def file_menu():
+        
+        file_menu=tk.Menu(mainmenu)
 
-file_menu.add_command(label='open',command=printit)
-
-
+        file_menu.add_command(label='open',command=printit)
 
 mainmenu.add_cascade(label='文件',menu=file_menu)
 mainmenu.add_cascade(label='第一章')
