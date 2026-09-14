@@ -7,7 +7,6 @@
 因为 XOR 两次会恢复原来的数值，所以解密结果应与原图完全相同。
 """
 from pathlib import Path
-import tkinter as tk
 from tkinter import filedialog
 
 import numpy as np
@@ -29,8 +28,6 @@ def xor_image(image_array, key_array):
 
 
 def choose_image(title):
-    window = tk.Tk()
-    window.withdraw()
     path = filedialog.askopenfilename(
         title=title,
         filetypes=[
@@ -38,7 +35,6 @@ def choose_image(title):
             ("所有文件", "*.*"),
         ],
     )
-    window.destroy()
     return Path(path) if path else None
 
 
