@@ -9,7 +9,7 @@
     载体必须保存成 BMP/PNG 等无损格式，JPEG 的有损压缩会把最低位冲掉。
 
 用法：
-    python code/watermarked_analyse.py                       # 弹窗选择图片，完整演示
+    python code/watermarked_analyse.py                       # 弹窗选择操作：添加水印 / 提取水印 / 完整演示
     python code/watermarked_analyse.py extract images/图3.2-0.bmp   # 只从指定图片提取水印
 """
 from pathlib import Path
@@ -94,6 +94,7 @@ def make_watermark(size, text=WATERMARK_TEXT):
     font, supports_chinese = load_font(max(12, int(height * 0.22)))
     if not supports_chinese and not text.isascii():
         text = FALLBACK_TEXT  # 系统没有中文字体，换英文水印，避免画出乱码方块
+
 
     canvas = Image.new("L", (width, height), 0)  # 黑底
     ImageDraw.Draw(canvas).multiline_text(
@@ -258,8 +259,50 @@ def run(image_path=None, notify=True):
     return watermark, extracted
 
 
+def choose_action():
+    """启动时弹窗选择要执行的操作；关闭窗口返回 None。"""
+    choice = {"action": None}
+
+    window = tk.Tk()
+    window.title("数字水印工具（LSB 最低有效位）")
+    window.resizable(False, False)
+    tk.Label(window, text="请选择要执行的操作：",
+             font=("Microsoft YaHei", 11, "bold")).pack(padx=20, pady=(14, 8))
+
+    def pick(action):
+        choice["action"] = action
+        window.destroy()
+
+    actions = (
+        ("1. 添加水印（可选择水印图片，也可自动生成）", "embed"),
+        ("2. 提取水印（从图片中还原水印）", "extract"),
+        ("3. 完整演示（自动生成水印 → 藏入 → 提取验证）", "run"),
+    )
+    for text, action in actions:
+        tk.Button(window, text=text, width=44, anchor="center",
+                  font=("Microsoft YaHei", 10), relief="groove",
+                  command=lambda a=action: pick(a)).pack(padx=20, pady=4)
+
+    tk.Label(window, text="直接关闭窗口 = 退出程序", fg="#888888").pack(pady=(6, 10))
+
+    window.update_idletasks()  # 窗口居中显示
+    width, height = window.winfo_width(), window.winfo_height()
+    window.geometry("+%d+%d" % ((window.winfo_screenwidth() - width) // 2,
+                                 (window.winfo_screenheight() - height) // 2))
+    window.mainloop()
+    return choice["action"]
+
+
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "extract":
+    if len(sys.argv) > 1 and sys.argv[1] == "extract":  # 兼容命令行用法
         extract_watermark(sys.argv[2] if len(sys.argv) > 2 else None)
     else:
-        run()
+        action = choose_action()
+        if action == "embed":
+            embed_watermark()
+        elif action == "extract":
+            extract_watermark()
+        elif action == "run":
+            run()
+        else:
+            print("没有选择操作，程序结束。")
