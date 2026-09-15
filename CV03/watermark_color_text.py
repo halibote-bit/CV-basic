@@ -16,6 +16,7 @@
 from pathlib import Path
 import sys
 import tkinter as tk
+from tkinter import filedialog, messagebox
 
 import numpy as np
 from PIL import Image, ImageTk
@@ -29,6 +30,35 @@ IMAGE_PATH = IMAGES_DIR / "shared" / "test.jpg"                # 公共素材图
 TEXT_PATH = TEXT_DIR / "article.txt"
 OUTPUT_PATH = WATERMARK_DIR / "color_text_watermarked.bmp"
 HEADER_BITS = 32  # 文件头：用 32 位记录文章一共多少位
+
+IMAGE_FILETYPES = [("图片文件", "*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff"), ("所有文件", "*.*")]
+
+
+def ask_open_image(title):
+    """弹出对话框选择一张图片；取消返回 None。"""
+    root = tk.Tk()
+    root.withdraw()
+    path = filedialog.askopenfilename(title=title, filetypes=IMAGE_FILETYPES, parent=root)
+    root.destroy()
+    return Path(path) if path else None
+
+
+def notify_saved(message, title="处理完成"):
+    """弹窗告知处理后的文件位置。"""
+    root = tk.Tk()
+    root.withdraw()
+    messagebox.showinfo(title, message, parent=root)
+    root.destroy()
+
+
+def ask_open_text(title):
+    """弹出对话框选择一个文本文件；取消返回 None。"""
+    root = tk.Tk()
+    root.withdraw()
+    path = filedialog.askopenfilename(
+        title=title, filetypes=[("文本文件", "*.txt"), ("所有文件", "*.*")], parent=root)
+    root.destroy()
+    return Path(path) if path else None
 
 
 def load_text(text_path=TEXT_PATH):
@@ -117,12 +147,35 @@ def show_window(items, caption):
     window.mainloop()
 
 
-def run(image_path=IMAGE_PATH, text_path=TEXT_PATH, show=True):
-    text = load_text(text_path)
-    watermarked = embed_text(image_path, text, OUTPUT_PATH)
+def run(image_path=None, text_path=None, show=True):
+    if image_path is None:
+        image_path = ask_open_image("请选择要藏入文章的彩色图片（载体）")
+        if image_path is None:
+            print("没有选择图片，程序结束。")
+            return None
+    image_path = Path(image_path)
+    if text_path is None:  # 默认文章不存在时改为弹窗选择
+        text_path = TEXT_PATH if TEXT_PATH.exists() else ask_open_text(
+            "未找到默认文章文件，请选择 ASCII 文本文件")
+        if text_path is None:
+            print("没有选择文本文件，程序结束。")
+            return None
+    output_path = (OUTPUT_PATH if image_path == IMAGE_PATH
+                   else image_path.with_name(image_path.stem + "_color_text_watermarked.bmp"))
 
-    extracted = extract_text(OUTPUT_PATH)
+    try:
+        text = load_text(text_path)
+        watermarked = embed_text(image_path, text, output_path)
+    except ValueError as error:  # 文章太长 / 含非 ASCII 字符
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror("无法嵌入文章", str(error), parent=root)
+        root.destroy()
+        return None
+
+    extracted = extract_text(output_path)
     print("提取结果与原文是否完全相同：", extracted == text)
+    notify_saved("含水印彩色图已保存到：\n" + str(output_path.resolve()), "藏文章完成")
 
     if show:
         caption = ("图片 %d x %d（宽 x 高）  文章 %d 字符  "
@@ -135,8 +188,8 @@ def run(image_path=IMAGE_PATH, text_path=TEXT_PATH, show=True):
                       (text_to_bits(text).size + HEADER_BITS)
                       / (watermarked.width * watermarked.height) * 100,
                       extracted == text))
-        show_window([(image_path, "1. 原图 test.jpg"),
-                     (OUTPUT_PATH, "2. 含水印彩色图（LSB 藏文章）")], caption)
+        show_window([(image_path, "1. 原图 " + image_path.name),
+                     (output_path, "2. 含水印彩色图（LSB 藏文章）")], caption)
     return watermarked
 
 

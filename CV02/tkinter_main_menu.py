@@ -19,7 +19,6 @@ from mycode.watermarked_analyse import (
     run as run_watermark_demo,
     embed_watermark,
     extract_watermark,
-    WATERMARKED_PATH,
 )
 from mycode.xor_image_encrypt import encrypt_and_decrypt as run_xor_encrypt_demo
 
@@ -75,7 +74,7 @@ def cmd_image_move():
 def cmd_watermark_run():
     try:
         show_action("数字水印 → 完整演示",
-                    "完整流程: 生成黑白水印 -> 藏入图片最低有效位 -> 提取验证\n\n具体输出信息见控制台, 生成的图片保存在 images/watermark/ 目录。")
+                    "先选择载体图片, 然后自动完成: 生成黑白水印 -> 藏入最低有效位 -> 提取验证。\n生成的图片保存在载体图片所在目录, 完成后弹窗告知位置。")
         run_watermark_demo()
     except Exception as e:
         messagebox.showerror("数字水印", "运行失败:\n{}".format(e))
@@ -84,7 +83,7 @@ def cmd_watermark_run():
 def cmd_watermark_embed():
     try:
         show_action("数字水印 → 添加水印",
-                    "把程序生成的水印写入载体图片(图3.2-0.bmp)的最低有效位,\n结果保存为 图3.2-0_watermarked.bmp。\n\n具体输出信息见控制台。")
+                    "先选择载体图片, 再选择水印来源(从文件选择或自动生成),\n把水印写入图片最低有效位。\n完成后会弹窗告知结果文件位置。")
         embed_watermark()
     except Exception as e:
         messagebox.showerror("数字水印", "运行失败:\n{}".format(e))
@@ -93,8 +92,8 @@ def cmd_watermark_embed():
 def cmd_watermark_extract():
     try:
         show_action("数字水印 → 提取水印",
-                    "从含水印图片(图3.2-0_watermarked.bmp)中提取最低有效位,\n还原出黑白水印图。\n\n具体输出信息见控制台。")
-        extract_watermark(WATERMARKED_PATH)
+                    "从含水印图片中提取最低有效位, 还原出黑白水印图。\n完成后会弹窗告知结果文件位置。")
+        extract_watermark()
     except Exception as e:
         messagebox.showerror("数字水印", "运行失败:\n{}".format(e))
 

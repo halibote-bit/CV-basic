@@ -9,11 +9,13 @@
     载体必须保存成 BMP/PNG 等无损格式，JPEG 的有损压缩会把最低位冲掉。
 
 用法：
-    python code/watermarked_analyse.py                       # 生成水印 -> 藏水印 -> 提取验证
+    python code/watermarked_analyse.py                       # 弹窗选择图片，完整演示
     python code/watermarked_analyse.py extract images/图3.2-0.bmp   # 只从指定图片提取水印
 """
 from pathlib import Path
 import sys
+import tkinter as tk
+from tkinter import filedialog, messagebox
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -36,6 +38,43 @@ FONT_CANDIDATES = (               # 依次尝试的系统字体
     "/System/Library/Fonts/PingFang.ttc",                 # macOS 苹方
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",       # Linux 文泉驿正黑
 )
+
+IMAGE_FILETYPES = [("图片文件", "*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff"), ("所有文件", "*.*")]
+
+
+def ask_open_image(title):
+    """弹出对话框选择一张图片；取消返回 None。"""
+    root = tk.Tk()
+    root.withdraw()
+    path = filedialog.askopenfilename(title=title, filetypes=IMAGE_FILETYPES, parent=root)
+    root.destroy()
+    return Path(path) if path else None
+
+
+def notify_saved(message, title="处理完成"):
+    """弹窗告知处理后的文件位置。"""
+    root = tk.Tk()
+    root.withdraw()
+    messagebox.showinfo(title, message, parent=root)
+    root.destroy()
+
+
+def watermarked_output_path(cover_path):
+    """按载体图片推导输出名：作业素材沿用固定名，其他图片保存在原目录、同名加后缀。"""
+    cover_path = Path(cover_path)
+    if cover_path == COMB_PATH:
+        return WATERMARKED_PATH
+    return cover_path.with_name(cover_path.stem + "_watermarked.bmp")
+
+
+def bit0_output_path(image_path):
+    """按输入图片推导取最低位结果的输出名：作业素材沿用固定名，其他同名加后缀。"""
+    image_path = Path(image_path)
+    if image_path == WATERMARKED_PATH:
+        return EXTRACTED_PATH
+    if image_path == COMB_PATH:
+        return NOISE_PATH
+    return image_path.with_name(image_path.stem + "_bit0.png")
 
 
 def load_font(size):
@@ -75,11 +114,18 @@ def psnr(original, watermarked):
     return float("inf") if mse == 0 else float(10 * np.log10(255.0 ** 2 / mse))
 
 
-def embed_watermark(cover_path=COMB_PATH, watermark=None, output_path=WATERMARKED_PATH):
+def embed_watermark(cover_path=None, watermark=None, output_path=None, notify=True):
     """添加水印：把水印写进图片每个通道的最低有效位，保存成无损 BMP。
 
-    watermark 可以是灰度数组，也可以是水印图片路径；不给就按载体尺寸自动生成。
+    cover_path 不给时弹出对话框选择载体图片；watermark 不给时询问是从文件
+    选择还是自动生成；output_path 不给时按载体图片自动命名（同名覆盖）。
+    完成后弹窗告知结果文件位置（notify=False 时不弹）。取消选择返回 None。
     """
+    if cover_path is None:
+        cover_path = ask_open_image("请选择要添加水印的图片（载体）")
+        if cover_path is None:
+            print("没有选择载体图片，程序结束。")
+            return None
     cover_path = Path(cover_path)
     cover = np.array(Image.open(cover_path).convert("RGB"), dtype=np.uint8)
     height, width = cover.shape[:2]
@@ -87,6 +133,24 @@ def embed_watermark(cover_path=COMB_PATH, watermark=None, output_path=WATERMARKE
     print("-" * 64)
     print("载体图片：", cover_path.name, "  尺寸：%d x %d（宽 x 高）" % (width, height))
     print("可藏水印位数：", height * width, "（每像素 1 位，与通道数无关）")
+
+    if watermark is None:
+        root = tk.Tk()
+        root.withdraw()
+        use_file = messagebox.askyesnocancel(
+            "水印来源",
+            "是否从文件选择水印图片？\n\n是 —— 选择一张图片作为水印\n否 —— 自动生成黑白文字水印",
+            parent=root,
+        )
+        root.destroy()
+        if use_file is None:
+            print("取消添加水印，程序结束。")
+            return None
+        if use_file:
+            watermark = ask_open_image("请选择水印图片")
+            if watermark is None:
+                print("没有选择水印图片，程序结束。")
+                return None
 
     if watermark is None:
         watermark = make_watermark((width, height))
@@ -99,26 +163,42 @@ def embed_watermark(cover_path=COMB_PATH, watermark=None, output_path=WATERMARKE
     if watermark.shape[:2] != (height, width):
         raise ValueError("水印尺寸必须和载体图片一致，请先缩放水印。")
 
+    if output_path is None:
+        output_path = watermarked_output_path(cover_path)
+    output_path = Path(output_path)
+
     bits = (watermark > 127).astype(np.uint8)  # 白 = 1、黑 = 0
     # & 0xFE 把最低位清零，| bits 再把水印位写进去；RGB 三个通道都写同一位，
     # 提取时任取一个通道都能还原，画面改动也仍然是最小（每个通道最多差 1）。
     watermarked = (cover & 0xFE) | bits[:, :, None]
 
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(watermarked).save(output_path)  # BMP 无损，最低位不会被破坏
-    print("含水印图片已保存：", Path(output_path).name)
+    print("含水印图片已保存：", output_path.name)
     print("藏水印前后 PSNR：%.2f dB（越高越看不出差别）" % psnr(cover, watermarked))
+    if notify:
+        notify_saved("含水印图片已保存到：\n" + str(output_path.resolve()), "添加水印完成")
     return watermarked
 
 
-def extract_watermark(image_path: Path | str = COMB_PATH, output_path: Path | str | None = None):
+def extract_watermark(image_path: Path | str | None = None,
+                      output_path: Path | str | None = None, notify=True):
     """提取水印：取出每个像素的最低 1 位并放大成黑白水印图。
 
-    输出文件名固定（默认为 EXTRACTED_PATH），重复运行只会覆盖上一次生成的文件，
-    不会因为输入图片不同而在目录里堆积一堆 *_bit0.png。
+    image_path 不给时弹出对话框选择图片；output_path 不给时按输入图片自动命名
+    （作业素材用固定名，重复运行覆盖上一次，不堆积文件）。
+    完成后弹窗告知结果文件位置（notify=False 时不弹）。
     """
+    if image_path is None:
+        image_path = ask_open_image("请选择要提取水印的图片")
+        if image_path is None:
+            print("没有选择图片，程序结束。")
+            return None
     image_path = Path(image_path)
-    output_path = Path(output_path) if output_path is not None else EXTRACTED_PATH
+    if output_path is None:
+        output_path = bit0_output_path(image_path)
+    output_path = Path(output_path)
+
     image = np.array(Image.open(image_path).convert("RGB"))
     print("待处理图片：", image_path.name)
     print("图片尺寸：", image.shape[1], "x", image.shape[0], "  通道数：", image.shape[2])
@@ -129,12 +209,21 @@ def extract_watermark(image_path: Path | str = COMB_PATH, output_path: Path | st
 
     print("水印图已保存：", output_path.name)
     print("白色像素数：", int((watermark != 0).sum()))
+    if notify:
+        notify_saved("提取的水印图已保存到：\n" + str(output_path.resolve()), "提取水印完成")
     return watermark
 
 
-def run():
-    """完整演示：生成水印 -> 藏进图片 -> 再提取出来做比对。"""
-    cover_size = Image.open(COMB_PATH).size
+def run(image_path=None, notify=True):
+    """完整演示：选择图片 -> 生成水印 -> 藏进图片 -> 再提取出来做比对。"""
+    if image_path is None:
+        image_path = ask_open_image("请选择载体图片（将自动生成文字水印并藏入）")
+        if image_path is None:
+            print("没有选择图片，程序结束。")
+            return None, None
+    image_path = Path(image_path)
+    cover_size = Image.open(image_path).size
+    watermarked_path = watermarked_output_path(image_path)
 
     print("=" * 64)
     print("第 1 步：生成黑白水印")
@@ -144,22 +233,33 @@ def run():
 
     print("=" * 64)
     print("第 2 步：添加水印（写入最低有效位）")
-    embed_watermark(COMB_PATH, watermark, WATERMARKED_PATH)
+    embed_watermark(image_path, watermark, watermarked_path, notify=False)
 
     print("=" * 64)
     print("第 3 步：从含水印图片中提取水印")
-    extracted = extract_watermark(WATERMARKED_PATH, EXTRACTED_PATH)
-    same = bool(np.all((extracted > 127) == (watermark > 127)[:, :, None]))
+    extracted_path = bit0_output_path(watermarked_path)
+    extracted = extract_watermark(watermarked_path, extracted_path, notify=False)
+    same = extracted is not None and bool(
+        np.all((extracted > 127) == (watermark > 127)[:, :, None]))
     print("提取结果与原始水印是否完全一致：", same)
 
     print("=" * 64)
     print("对照：原图本来没藏水印，对它取最低位只能得到噪声")
-    extract_watermark(COMB_PATH, NOISE_PATH)
+    extract_watermark(image_path, bit0_output_path(image_path), notify=False)
+
+    if notify:
+        notify_saved(
+            "处理完成，生成的文件：\n\n"
+            "1. 水印图：\n" + str(WATERMARK_PATH.resolve()) + "\n\n"
+            "2. 含水印图片：\n" + str(watermarked_path.resolve()) + "\n\n"
+            "3. 提取出的水印：\n" + str(extracted_path.resolve()) + "\n\n"
+            "4. 原图对照噪声：\n" + str(bit0_output_path(image_path).resolve()),
+            "数字水印完整演示完成")
     return watermark, extracted
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "extract":
-        extract_watermark(sys.argv[2] if len(sys.argv) > 2 else COMB_PATH)
+        extract_watermark(sys.argv[2] if len(sys.argv) > 2 else None)
     else:
         run()

@@ -7,7 +7,8 @@
 因为 XOR 两次会恢复原来的数值，所以解密结果应与原图完全相同。
 """
 from pathlib import Path
-from tkinter import filedialog
+import tkinter as tk
+from tkinter import filedialog, messagebox
 
 import numpy as np
 from PIL import Image
@@ -28,14 +29,26 @@ def xor_image(image_array, key_array):
 
 
 def choose_image(title):
+    root = tk.Tk()
+    root.withdraw()
     path = filedialog.askopenfilename(
         title=title,
         filetypes=[
             ("图片文件", "*.jpg *.jpeg *.png *.bmp *.tif *.tiff"),
             ("所有文件", "*.*"),
         ],
+        parent=root,
     )
+    root.destroy()
     return Path(path) if path else None
+
+
+def notify_saved(message, title="处理完成"):
+    """弹窗告知处理后的文件位置。"""
+    root = tk.Tk()
+    root.withdraw()
+    messagebox.showinfo(title, message, parent=root)
+    root.destroy()
 
 
 def encrypt_and_decrypt(image_path=None, key_path=None):
@@ -70,6 +83,13 @@ def encrypt_and_decrypt(image_path=None, key_path=None):
     print("加密图：", ENCRYPTED_PATH)
     print("解密图：", DECRYPTED_PATH)
     print("解密结果是否与原图完全相同：", same)
+    notify_saved(
+        "处理完成，生成的文件：\n\n"
+        "1. 保存的密钥图：\n" + str(KEY_PATH.resolve()) + "\n\n"
+        "2. 加密图：\n" + str(ENCRYPTED_PATH.resolve()) + "\n\n"
+        "3. 解密图：\n" + str(DECRYPTED_PATH.resolve()) + "\n\n"
+        "解密结果与原图完全相同：" + str(same),
+        "图片异或加密解密完成")
 
     return original, key, encrypted, decrypted
 
