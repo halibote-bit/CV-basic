@@ -19,3 +19,6 @@ Thumbs.db
 
 #忽略pdf文件
 *.pdf
+
+#忽略exe文件
+*.exe
