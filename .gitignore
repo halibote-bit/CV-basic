@@ -16,3 +16,6 @@ Thumbs.db
 
 # 忽略 Word 文档
 *.docx
+
+#忽略pdf文件
+*.pdf
