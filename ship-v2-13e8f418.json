@@ -1,0 +1,540 @@
+{
+  "id": "ship-v2-13e8f418",
+  "seed": 334033944,
+  "generatorVersion": 2,
+  "name": "OUTRIDER · AURELION S-062 · Afterlight",
+  "family": "expedition",
+  "role": "surveyor",
+  "sizeClass": "medium",
+  "style": "outrider",
+  "colorway": 6,
+  "parts": [
+    {
+      "id": "p000",
+      "moduleId": "expedition_bow_scope",
+      "position": [
+        0,
+        0,
+        -24
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "group": "structure"
+    },
+    {
+      "id": "p001",
+      "moduleId": "expedition_core_instrument",
+      "position": [
+        0,
+        0,
+        -13
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p000",
+      "parentSocket": "aft",
+      "ownSocket": "fore",
+      "group": "structure"
+    },
+    {
+      "id": "p002",
+      "moduleId": "expedition_core_instrument",
+      "position": [
+        0,
+        0,
+        -3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p001",
+      "parentSocket": "aft",
+      "ownSocket": "fore",
+      "group": "structure"
+    },
+    {
+      "id": "p003",
+      "moduleId": "expedition_core_instrument",
+      "position": [
+        0,
+        0,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p002",
+      "parentSocket": "aft",
+      "ownSocket": "fore",
+      "group": "structure"
+    },
+    {
+      "id": "p004",
+      "moduleId": "accelerator_ring_hex",
+      "position": [
+        0,
+        0,
+        13.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p003",
+      "parentSocket": "aft",
+      "ownSocket": "fore",
+      "group": "structure"
+    },
+    {
+      "id": "p005",
+      "moduleId": "expedition_stern_split",
+      "position": [
+        0,
+        0,
+        18
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p004",
+      "parentSocket": "aft",
+      "ownSocket": "fore",
+      "group": "structure"
+    },
+    {
+      "id": "p006",
+      "moduleId": "expedition_bridge_armored",
+      "position": [
+        0,
+        2.6,
+        -13
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p001",
+      "parentSocket": "dorsal",
+      "ownSocket": "mount",
+      "group": "command"
+    },
+    {
+      "id": "p007",
+      "moduleId": "science_pod_specimen",
+      "position": [
+        -5,
+        0,
+        -13
+      ],
+      "rotation": [
+        0,
+        0,
+        -3.141593
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p001",
+      "parentSocket": "port",
+      "ownSocket": "mount",
+      "group": "cargo"
+    },
+    {
+      "id": "p008",
+      "moduleId": "science_pod_specimen",
+      "position": [
+        5,
+        0,
+        -13
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p001",
+      "parentSocket": "starboard",
+      "ownSocket": "mount",
+      "group": "cargo"
+    },
+    {
+      "id": "p009",
+      "moduleId": "science_pod_specimen",
+      "position": [
+        -5,
+        0,
+        -3
+      ],
+      "rotation": [
+        0,
+        0,
+        -3.141593
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p002",
+      "parentSocket": "port",
+      "ownSocket": "mount",
+      "group": "cargo"
+    },
+    {
+      "id": "p010",
+      "moduleId": "science_pod_specimen",
+      "position": [
+        5,
+        0,
+        -3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p002",
+      "parentSocket": "starboard",
+      "ownSocket": "mount",
+      "group": "cargo"
+    },
+    {
+      "id": "p011",
+      "moduleId": "armor_spine_service",
+      "position": [
+        0,
+        1.85,
+        -3
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p002",
+      "parentSocket": "dorsal",
+      "ownSocket": "mount",
+      "group": "armor"
+    },
+    {
+      "id": "p012",
+      "moduleId": "science_pod_specimen",
+      "position": [
+        -5,
+        0,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        -3.141593
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p003",
+      "parentSocket": "port",
+      "ownSocket": "mount",
+      "group": "cargo"
+    },
+    {
+      "id": "p013",
+      "moduleId": "science_pod_specimen",
+      "position": [
+        5,
+        0,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p003",
+      "parentSocket": "starboard",
+      "ownSocket": "mount",
+      "group": "cargo"
+    },
+    {
+      "id": "p014",
+      "moduleId": "antenna_dish_deep",
+      "position": [
+        0,
+        3.35,
+        7
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p003",
+      "parentSocket": "dorsal",
+      "ownSocket": "mount",
+      "group": "sensors"
+    },
+    {
+      "id": "p015",
+      "moduleId": "engine_fusion_cluster",
+      "position": [
+        -6.6,
+        0,
+        19.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p004",
+      "parentSocket": "engine-port",
+      "ownSocket": "mount",
+      "group": "propulsion"
+    },
+    {
+      "id": "p016",
+      "moduleId": "engine_fusion_cluster",
+      "position": [
+        6.6,
+        0,
+        19.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p004",
+      "parentSocket": "engine-starboard",
+      "ownSocket": "mount",
+      "group": "propulsion"
+    },
+    {
+      "id": "p017",
+      "moduleId": "engine_fusion_cluster",
+      "position": [
+        -1.68,
+        0,
+        25.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p005",
+      "parentSocket": "engine-port",
+      "ownSocket": "mount",
+      "group": "propulsion"
+    },
+    {
+      "id": "p018",
+      "moduleId": "engine_fusion_cluster",
+      "position": [
+        1.68,
+        0,
+        25.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p005",
+      "parentSocket": "engine-starboard",
+      "ownSocket": "mount",
+      "group": "propulsion"
+    },
+    {
+      "id": "p019",
+      "moduleId": "utility_mining_head_outrider",
+      "position": [
+        -4.4,
+        0,
+        -24
+      ],
+      "rotation": [
+        0,
+        0,
+        -3.141593
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p000",
+      "parentSocket": "port",
+      "ownSocket": "mount",
+      "group": "mission"
+    },
+    {
+      "id": "p020",
+      "moduleId": "utility_drone_bay_outrider",
+      "position": [
+        5,
+        0,
+        -24
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p000",
+      "parentSocket": "starboard",
+      "ownSocket": "mount",
+      "group": "hangar"
+    },
+    {
+      "id": "p021",
+      "moduleId": "utility_heat_sink_outrider",
+      "position": [
+        -5,
+        0,
+        18
+      ],
+      "rotation": [
+        0,
+        0,
+        -3.141593
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "parentId": "p005",
+      "parentSocket": "port",
+      "ownSocket": "mount",
+      "group": "thermal"
+    }
+  ],
+  "dimensions": [
+    20,
+    20,
+    60
+  ],
+  "mass": 130.35,
+  "thrust": 3000,
+  "cargo": 162,
+  "triangles": 29312,
+  "systems": {
+    "engines": 4,
+    "reactors": 0,
+    "weapons": 0,
+    "hangars": 1,
+    "sensors": 1,
+    "radiators": 1,
+    "dockingPorts": 0,
+    "cargoModules": 7
+  },
+  "validation": {
+    "valid": true,
+    "issues": []
+  },
+  "signature": "v2-934c2df348a5b1c7"
+}
