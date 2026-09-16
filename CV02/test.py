@@ -1,4 +1,4 @@
-import tkinter as tk
+'''import tkinter as tk
 
 def printit():
     print('nihao')
@@ -35,4 +35,12 @@ root.config(menu=mainmenu)
 
 
 
-root.mainloop()
+root.mainloop()'''
+
+
+a=1
+b=2
+c=3
+d=a+b
+d=0
+print(d)
