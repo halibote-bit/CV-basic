@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>【计算机视觉基础】知识图谱(大连理工大学 建工学院 道路所-李玉华, 20260916)</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+  .kg-live-tooltip:has(.kg-scan-pending) { visibility:hidden !important; }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"Microsoft YaHei","PingFang SC",sans-serif; background:#f0f2f5; color:#333; }
+  #header { background:linear-gradient(135deg,#1e3c72,#2a5298); color:#fff; padding:8px 20px; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  #header .hd-row { display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  #header h1 { font-size:17px; font-weight:600; display:inline; }
+  #header .sub { font-size:12px; opacity:.9; white-space:nowrap; }
+  #header .sub b { color:#ffe08a; }
+  #header .header-buttons{ margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  #header .hd-btn{ padding:4px 10px; border:none; border-radius:5px; background:rgba(255,255,255,.2); color:#fff; cursor:pointer; font-size:12px;}
+  #header .hd-btn:hover{ background:rgba(255,255,255,.4); }
+  #main { width:100%; height:calc(100vh - 42px); }
+  #tipPanel { left:50%; bottom:16px; transform:translateX(-50%); z-index:500;
+              background:rgba(30,60,114,.96); color:#fff; border:none; }
+  #tipPanel .fp-body { padding:8px 16px; font-size:13px; }
+  #tipPanel #tipText { white-space:nowrap; }
+  #editTipPanel { left:50%; top:60px; transform:translateX(-50%); min-width:360px; max-width:560px; z-index:620; display:none; }
+  #editTipPanel .fp-body { font-size:13px; line-height:1.6; color:#333; }
+  #editTipPanel .et-step { margin:2px 0; }
+  #editTipPanel .et-step b { color:#c0392b; }
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; z-index:1000; }
+  .modal-overlay.active { display:block; }
+  .modal-box { position:absolute; width:560px; min-width:260px; min-height:120px;
+               background:#fff; border-radius:10px; box-shadow:0 12px 40px rgba(0,0,0,.35);
+               overflow:hidden; display:flex; flex-direction:column; }
+  .modal-header { background:linear-gradient(135deg,#2a5298,#1e3c72); color:#fff;
+                  padding:10px 14px; cursor:move; user-select:none;
+                  display:flex; align-items:center; justify-content:space-between; }
+  .modal-header .title { font-size:14px; font-weight:600; }
+  .modal-header .controls { display:flex; gap:6px; }
+  .modal-btn { height:26px; min-width:26px; padding:0 6px; border:none; border-radius:5px; cursor:pointer;
+               background:rgba(255,255,255,.2); color:#fff; font-size:14px; line-height:1; }
+  .modal-btn:hover { background:rgba(255,255,255,.4); }
+  .modal-body { padding:14px; overflow:auto; max-height:60vh; }
+  .modal-body img { max-width:100%; display:block; margin:0 auto; }
+  .file-info { background:#eef3fb; border:1px solid #cfe0f5; border-radius:8px; padding:12px; font-size:13px; line-height:1.7; }
+  .file-info a { color:#2a5298; word-break:break-all; }
+  .file-info .tag { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; color:#fff; background:#2a5298; margin-right:6px; }
+  .text-content { background:#f7f7f7; border:1px solid #ddd; border-radius:8px; padding:12px;
+                  white-space:pre-wrap; font-size:13px; line-height:1.6; }
+  audio, video { width:100%; max-height:55vh; }
+  iframe.preview { width:100%; height:50vh; border:1px solid #ddd; border-radius:6px; background:#fff; }
+  .btn-row { margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; }
+  .btn-row button { padding:6px 12px; border:none; border-radius:6px; cursor:pointer; background:#2a5298; color:#fff; font-size:13px; }
+  .btn-row button:hover { background:#1e3c72; }
+  .btn-row button.warn{background:#c0392b;}
+  .btn-row button.ghost{background:#888;}
+  .resize-handle { position:absolute; background:transparent; z-index:10; }
+  .resize-handle.n  { top:0; left:8px; right:8px; height:6px; cursor:ns-resize; }
+  .resize-handle.s  { bottom:0; left:8px; right:8px; height:6px; cursor:ns-resize; }
+  .resize-handle.e  { right:0; top:8px; bottom:8px; width:6px; cursor:ew-resize; }
+  .resize-handle.w  { left:0; top:8px; bottom:8px; width:6px; cursor:ew-resize; }
+  .resize-handle.ne { top:0; right:0; width:14px; height:14px; cursor:nesw-resize; }
+  .resize-handle.nw { top:0; left:0; width:14px; height:14px; cursor:nwse-resize; }
+  .resize-handle.se { bottom:0; right:0; width:16px; height:16px; cursor:nwse-resize;
+                      background:linear-gradient(135deg,transparent 0 50%,#2a5298 50% 100%); border-bottom-right-radius:10px;}
+  .resize-handle.sw { bottom:0; left:0; width:14px; height:14px; cursor:nesw-resize; }
+  .float-panel { position:fixed; z-index:600; background:rgba(255,255,255,.97);
+                 border:1px solid #cfe0f5; border-radius:10px; box-shadow:0 4px 18px rgba(0,0,0,.2);
+                 display:flex; flex-direction:column; }
+  .float-panel .fp-header { background:linear-gradient(135deg,#2a5298,#1e3c72); color:#fff;
+                            padding:7px 12px; cursor:move; user-select:none;
+                            display:flex; align-items:center; gap:8px; justify-content:space-between;
+                            font-size:12px; font-weight:600; border-top-left-radius:9px; border-top-right-radius:9px; }
+  .float-panel .fp-header .fp-close { cursor:pointer; font-size:14px; padding:0 4px; opacity:.85; }
+  .float-panel .fp-header .fp-close:hover { opacity:1; }
+  .float-panel .fp-header .fp-min { cursor:pointer; font-size:13px; opacity:.85; }
+  .float-panel .fp-body { padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
+  .float-panel .fp-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  #levelPanel { left:16px; top:56px; min-width:170px; z-index:610; }
+  #levelBar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .level-bar .lb-btn { display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border:1px solid #cfe0f5;
+    border-radius:14px; background:#eef3fb; color:#333; font-size:12px; cursor:pointer; transition:all .15s; }
+  .level-bar .lb-btn:hover { background:#dbe8fb; }
+  .level-bar .lb-btn.active { background:#2a5298; color:#fff; font-weight:700; border-color:#1e3c72; }
+  .level-bar .lb-btn .lb-dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .level-bar .lb-btn.lb-clear { border-style:dashed; }
+  #cmdPanel { top:70px; right:20px; min-width:280px; }
+  #cmdPanel .chk { display:flex; align-items:center; gap:6px; font-size:12px; color:#333; cursor:pointer; }
+  #cmdPanel .chk input { width:15px; height:15px; cursor:pointer; }
+  #cmdPanel .chk .st { margin-left:2px; font-weight:600; color:#2a5298; }
+  #cmdPanel button { padding:5px 11px; border:none; border-radius:6px; cursor:pointer;
+                     background:#2a5298; color:#fff; font-size:12px; }
+  #cmdPanel button:hover { background:#1e3c72; }
+  #cmdPanel button.primary { background:#e67e22; }
+  #cmdPanel button.primary:hover { background:#cf6d17; }
+  #cmdPanel button.ghost { background:#888; }
+  #fontPanel { top:70px; right:320px; }
+  #fontPanel .font-ctrl { display:flex; align-items:center; gap:4px; }
+  #fontPanel .font-ctrl button { width:30px; height:30px; border:none; border-radius:6px; cursor:pointer;
+                      background:#2a5298; color:#fff; font-size:15px; line-height:1; }
+  #fontPanel .font-ctrl button:hover { background:#1e3c72; }
+  #fontPanel .font-ctrl .fs-val { min-width:44px; text-align:center; font-size:12px; color:#333; user-select:none; }
+  #infoPanel { right:16px; bottom:16px; min-width:210px; max-height:60vh; }
+  #infoPanel .lp-title { font-size:12px; font-weight:700; color:#1e3c72;
+                         border-bottom:1px solid #e0e9f7; padding-bottom:6px; }
+  .legend-item { display:flex; align-items:center; gap:8px; font-size:12px; color:#333; }
+  .legend-item .dot { width:14px; height:14px; border-radius:50%; flex-shrink:0; }
+  .legend-item .lp-name { flex:1; white-space:nowrap; }
+  .legend-item .lp-count { font-weight:700; color:#2a5298; background:#eef3fb;
+                           border-radius:10px; padding:0 7px; font-size:11px; min-width:20px; text-align:center; }
+  #infoPanel .lp-hint { font-size:11px; color:#888; }
+  #infoPanel .diff-add { color:#27ae60; font-size:11px; }
+  #infoPanel .diff-del { color:#c0392b; font-size:11px; }
+  #editToast { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+               background:rgba(30,60,114,.95); color:#fff; padding:10px 22px; border-radius:10px;
+               font-size:14px; z-index:2000; display:none; box-shadow:0 6px 24px rgba(0,0,0,.3); }
+  /*学生登录弹窗样式*/
+  #studentLoginOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:3000;display:none;}
+  #studentLoginOverlay.active{display:block;}
+  #studentLoginBox{position:absolute;width:420px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35);left:50%;top:50%;transform:translate(-50%,-50%);}
+  #studentLoginBox .login-header{background:linear-gradient(135deg,#2a5298,#1e3c72);color:#fff;padding:12px 16px;font-weight:bold;font-size:14px;}
+  #studentLoginBox .login-body{padding:16px;}
+  #studentLoginBox .login-row{margin-bottom:12px;}
+  #studentLoginBox label{display:block;font-size:13px;margin-bottom:4px;color:#333;}
+  #studentLoginBox input{width:100%;padding:8px 10px;border:1px solid #cfe0f5;border-radius:6px;font-size:13px;}
+  #studentLoginBox .login-btn-group{margin-top:16px;display:flex;gap:10px;justify-content:flex-end;}
+  #studentLoginBox button{padding:7px 14px;border:none;border-radius:6px;cursor:pointer;font-size:13px;}
+  #studentLoginBox .btn-ok{background:#2a5298;color:#fff;}
+  #studentLoginBox .btn-cancel{background:#888;color:#fff;}
+  /*====提交学习记录弹窗====*/
+  #submitLogOverlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:3001;display:none;}
+  #submitLogOverlay.active{display:block;}
+  #submitLogBox{position:absolute;width:640px;max-width:92vw;background:#fff;border-radius:10px;overflow:hidden;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 12px 40px rgba(0,0,0,.35);}
+  #submitLogBox .s-header{background:linear-gradient(135deg,#2a5298,#1e3c72);color:#fff;padding:12px 16px;font-weight:bold;font-size:14px;}
+  #submitLogBox .s-body{padding:16px;font-size:13px;}
+  #submitLogBox .s-row{margin-bottom:10px;}
+  #submitLogBox label{display:block;margin-bottom:4px;font-weight:600;color:#1e3c72;}
+  #submitLogBox input{width:100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:6px;font-size:13px;}
+  #submitLogBox textarea{width:100%;height:220px;padding:8px;border:1px solid #ddd;border-radius:6px;font-size:12px;font-family:monospace;resize:vertical;white-space:pre-wrap;}
+  #submitLogBox .s-btn-group{margin-top:14px;display:flex;gap:10px;justify-content:flex-end;}
+  /*====节点右键菜单【提升z-index置顶4000】====*/
+  #nodeContextMenu{position:fixed;min-width:160px;background:#fff;border:1px solid #ccc;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:4000;display:none;border-radius:6px;overflow:hidden;}
+  #nodeContextMenu .ctx-item{padding:8px 14px;cursor:pointer;font-size:13px;}
+  #nodeContextMenu .ctx-item:hover{background:#eef3fb;}
+  #nodeContextMenu .ctx-divider{height:1px;background:#ddd;margin:4px 0;}
+  #ctxEditRows .ctx-item{padding-left:30px;}
+  .kg-path-tree ul{padding-left:24px;}
+  .kg-path-tree li{margin:6px 0;list-style:none;}
+  .kg-path-tree li:before{content:"\21b3 ";}
+</style>
+</head>
+<body>
+<div id="header">
+  <div class="hd-row">
+    <h1>【计算机视觉基础】知识图谱(大连理工大学 建工学院 道路所-李玉华, 20260916)</h1>
+    <span class="sub">节点 <b>183</b> 个 &nbsp;·&nbsp; 关系 <b>186</b> 条 &nbsp;·&nbsp; 最大层级 <b>3</b> 级 &nbsp;·&nbsp; 双击 <b>★</b> 节点查看资源</span>
+    <div class="header-buttons">
+        <button class="hd-btn" id="btnStudentLogin">👤 学生登录</button>
+        <button class="hd-btn" id="btnSendStudyLog">📤提交学习记录</button>
+    </div>
+  </div>
+</div>
+<div id="main"></div>
+<!--学生登录弹窗-->
+<div id="studentLoginOverlay">
+    <div id="studentLoginBox">
+        <div class="login-header">学生学习信息登录</div>
+        <div class="login-body">
+            <div class="login-row">
+                <label>学生姓名</label>
+                <input type="text" id="inpStuName" placeholder="请输入姓名">
+            </div>
+            <div class="login-row">
+                <label>学生学号</label>
+                <input type="text" id="inpStuId" placeholder="请输入学号">
+            </div>
+            <div class="login-btn-group">
+                <button class="btn-cancel" id="loginCancel">取消</button>
+                <button class="btn-ok" id="loginConfirm">确认登录，开始学习</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!--提交学习记录弹窗-->
+<div id="submitLogOverlay">
+    <div id="submitLogBox">
+        <div class="s-header">📤 提交学习记录汇总</div>
+        <div class="s-body">
+            <div class="s-row">
+                <label>学生信息</label>
+                <div id="submitStuInfo" style="padding:6px 8px;background:#f4f7fb;border-radius:6px;"></div>
+            </div>
+            <div class="s-row">
+                <label>教师接收邮箱（可编辑修改）</label>
+                <input id="submitTeacherEmail" type="text" placeholder="[EMAIL_REDACTED]">
+            </div>
+            <div class="s-row">
+                <label>学习记录预览（将同时下载此json文件）</label>
+                <textarea id="submitLogPreview" readonly></textarea>
+            </div>
+            <div class="s-btn-group">
+                <button class="ghost" id="submitLogCancel">取消</button>
+                <button id="submitLogOk">✅确认发送邮件并下载记录</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!--节点右键菜单：新增【修改】菜单项-->
+<div id="nodeContextMenu">
+ <div class="ctx-item" id="ctxEdit">编辑 ▸</div>
+ <div id="ctxEditRows" hidden>
+  <div class="ctx-item" id="ctxAddChild">添加(多节点用 | ;分隔)</div>
+  <div class="ctx-item" id="ctxRenameNode">修改节点名称</div>
+  <div class="ctx-item" id="ctxDelNode">删除</div>
+  <div class="ctx-item" id="ctxQuery">查询</div>
+  <div class="ctx-item" id="ctxSearch">搜索</div>
+  <div class="ctx-item" id="ctxLink">关联</div>
+ </div>
+ <div class="ctx-item" id="ctxResources">资源</div><div class="ctx-item" id="ctxQuiz">测验</div>
+</div>
+<div class="float-panel" id="tipPanel">
+  <div class="fp-header" id="tipHeader">
+    <span>💡 提示</span>
+    <span class="fp-min" title="收起/展开">－</span>
+    <span class="fp-close" title="关闭面板">×</span>
+  </div>
+  <div class="fp-body">
+    <span id="tipText">拖动可平移，滚轮缩放；勾选「节点锁定」后单击节点高亮所在树枝，其余置灰；右键节点弹出增删菜单</span>
+  </div>
+</div>
+<div class="float-panel" id="levelPanel">
+  <div class="fp-header" id="levelHeader">
+    <span>层级筛选</span>
+    <span class="fp-min" title="双击收起/展开">－</span>
+    <span class="fp-close" title="关闭面板">×</span>
+  </div>
+  <div class="fp-body">
+    <div id="levelBar" class="level-bar"></div>
+  </div>
+</div>
+<div class="float-panel" id="cmdPanel">
+  <div class="fp-header" id="cmdHeader">
+    <span>命令面板</span>
+    <span class="fp-min" title="双击收起/展开">－</span>
+    <span class="fp-close" title="关闭面板">×</span>
+  </div>
+  <div class="fp-body">
+    <label class="chk"><input type="checkbox" id="limitCheck"><span>节点锁定</span><span class="st" id="lcStatus">关</span></label>
+    <label class="chk"><input type="checkbox" id="arrangeCheck"><span>节点排列</span><span class="st" id="arStatus">关</span></label>
+    <!--====新增节点静止开关====-->
+    <label class="chk"><input type="checkbox" id="staticNodeCheck"><span>节点静止</span><span class="st" id="snStatus">关</span></label>
+    <div class="fp-row">
+      <button class="primary" id="btnExport" title="导出修改后的数据为 JSON">导出JSON</button>
+      <button id="btnSaveText" title="将当前图谱(含增删关系)保存为知识文本">💾 知识点文本保存</button>
+    </div>
+    <div class="fp-row">
+      <button id="btnAuthorizeDir" title="请选择 SOURCE 资源根目录，授权后每次悬停重新扫描">授权资源目录</button>
+      <button id="btnRepath" title="🔀路径重置：批量替换资源路径前缀">🔀 路径重置</button>
+    </div>
+    <div class="fp-row">
+      <button class="ghost" id="btnClearSel" title="清除已选节点">取消选择</button>
+      <button class="ghost" id="btnResetView" title="还原视图（清除节点锁定/节点排列/节点静止）">还原视图</button>
+    </div>
+    <div class="fp-row">
+      <button id="btnRestorePanels" title="恢复被×关闭的所有浮动窗体">恢复浮动窗体</button>
+    </div>
+  </div>
+</div>
+<div class="float-panel" id="fontPanel">
+  <div class="fp-header" id="fontHeader">
+    <span>字体</span>
+    <span class="fp-min" title="双击收起/展开">－</span>
+    <span class="fp-close" title="关闭面板">×</span>
+  </div>
+  <div class="fp-body">
+    <div class="font-ctrl">
+      <button id="fsDecrease" title="减小字体">A－</button>
+      <span class="fs-val" id="fsVal">100%</span>
+      <button id="fsIncrease" title="增大字体">A＋</button>
+      <button id="fsReset" title="还原字体" style="background:#888;">1:1</button>
+    </div>
+  </div>
+</div>
+<div class="float-panel" id="infoPanel">
+  <div class="fp-header" id="infoHeader">
+    <span>信息汇总</span>
+    <span class="fp-min" title="双击收起/展开">－</span>
+    <span class="fp-close" title="关闭面板">×</span>
+  </div>
+  <div class="fp-body">
+    <div class="lp-title">层级图例（自动统计 · 支持任意层级）</div>
+    <div id="legendBox"></div>
+    <div class="lp-hint" id="infoHint"></div>
+    <div class="diff-add" id="diffAdd"></div>
+    <div class="diff-del" id="diffDel"></div>
+  </div>
+</div>
+<div id="editToast"></div>
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box" id="modalBox">
+    <div class="resize-handle n"></div><div class="resize-handle s"></div>
+    <div class="resize-handle e"></div><div class="resize-handle w"></div>
+    <div class="resize-handle.ne"></div><div class="resize-handle.nw"></div>
+    <div class="resize-handle.se"></div><div class="resize-handle.sw"></div>
+    <div class="modal-header" id="modalHeader">
+      <span class="title" id="modalTitle">资源</span>
+      <div class="controls">
+        <button class="modal-btn" id="btnZoomOut" title="缩小">−</button>
+        <button class="modal-btn" id="btnZoomIn" title="放大">＋</button>
+        <button class="modal-btn" id="btnReset" title="还原">⤾</button>
+        <button class="modal-btn" id="btnClose" title="关闭">×</button>
+      </div>
+    </div>
+    <div class="modalBodyWrap" id="modalBody"></div>
+  </div>
+</div>
+<div id="repathOverlay" class="modal-overlay">
+  <div id="repathBox" class="modal-box" style="width:620px;">
+    <div class="modal-header" id="repathHeader">
+      <span class="title">🔀 路径重置</span>
+      <div class="controls">
+        <button class="modal-btn" id="repathBtnClose" title="关闭">×</button>
+      </div>
+    </div>
+    <div class="modal-body" id="repathBody">
+      <div style="font-size:12px;color:#555;line-height:1.7;">
+        将全部节点 <b>_virtual_dir_path</b> 及资源 <b>file:// URL</b> 中的
+        <b>「原路径pathOLD」</b> 前缀替换为 <b>「新路径pathNEW」</b>；<br>
+        <span style="color:#c0392b">注意：pathOLD与pathNEW末尾必须带上反斜杠"\\"。</span>
+      </div>
+      <div style="margin-top:12px;">
+        <label style="display:block;font-size:12px;font-weight:600;color:#1e3c72;margin-bottom:4px;">原路径 pathOLD（核心节点自动填入）</label>
+        <input id="repathA" type="text" placeholder="D:\\旧资源根目录\\"
+               style="width:100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:7px;font-size:13px;">
+      </div>
+      <div style="margin-top:10px;">
+        <label style="display:block;font-size:12px;font-weight:600;color:#1e3c72;margin-bottom:4px;">新路径 pathNEW（示例 D:\\新资源根目录\\）</label>
+        <input id="repathB" type="text" placeholder="D:\\新资源根目录\\"
+               style="width:100%;padding:7px 9px;border:1px solid #cfe0f5;border-radius:7px;font-size:13px;">
+      </div>
+      <div id="repathResult"></div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button id="repathBtnRun" style="background:#e67e22;">✅ 执行替换</button>
+        <button id="repathBtnAuto" style="background:#2a5298;">⚡自动填入pathOLD(核心节点路径)</button>
+        <button id="repathBtnCancel" style="background:#888;">取消</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ============【学生学习日志模块 新增开始】================
+const DEFAULT_TEACHER_EMAIL = "[EMAIL_REDACTED]";
+let studentInfo = {
+    name:"",
+    stuId:"",
+    studyStartTime: null,
+    studyEndTime: null
+};
+let studyLog = [];
+let rightClickTargetNodeId = null; // 右键菜单当前选中节点ID
+let staticNodeEnabled = false; //====节点静止开关状态====
+// 移除关联编辑：删除pendingAssociation变量
+// 从localStorage恢复学生信息与日志
+(function loadStudentLocal(){
+    const rawInfo = localStorage.getItem("kg_student_info");
+    const rawLog = localStorage.getItem("kg_study_log");
+    if(rawInfo){
+        try{ studentInfo = JSON.parse(rawInfo); }catch(e){}
+    }
+    if(rawLog){
+        try{ studyLog = JSON.parse(rawLog); }catch(e){ studyLog = []; }
+    }
+})();
+function saveStudentLocal(){
+    localStorage.setItem("kg_student_info", JSON.stringify(studentInfo));
+    localStorage.setItem("kg_study_log", JSON.stringify(studyLog));
+}
+// 添加一条学习日志
+function addStudyLog(action, payload={}){
+    const item = {
+        timestamp: new Date().toISOString(),
+        localTime: new Date().toLocaleString(),
+        action: action,
+        payload: payload
+    };
+    studyLog.push(item);
+    saveStudentLocal();
+}
+// 页面关闭/卸载记录结束时间
+window.addEventListener("beforeunload",function(){
+    studentInfo.studyEndTime = new Date().toISOString();
+    saveStudentLocal();
+});
+// 学生登录弹窗
+(function bindStudentLogin(){
+    const overlay = document.getElementById("studentLoginOverlay");
+    const btnLogin = document.getElementById("btnStudentLogin");
+    const btnSendLog = document.getElementById("btnSendStudyLog");
+    const inpName = document.getElementById("inpStuName");
+    const inpId = document.getElementById("inpStuId");
+    const btnCancel = document.getElementById("loginCancel");
+    const btnConfirm = document.getElementById("loginConfirm");
+    if(!overlay||!btnLogin||!btnSendLog) return;
+    btnLogin.addEventListener("click",function(){
+        overlay.classList.add("active");
+        inpName.value = studentInfo.name||"";
+        inpId.value = studentInfo.stuId||"";
+    });
+    if(btnCancel){
+        btnCancel.addEventListener("click",function(){ overlay.classList.remove("active"); });
+    }
+    if(btnConfirm){
+        btnConfirm.addEventListener("click",function(){
+            const n = (inpName.value||"").trim();
+            const sid = (inpId.value||"").trim();
+            if(!n||!sid){
+                alert("请填写学生姓名和学号");
+                return;
+            }
+            studentInfo.name = n;
+            studentInfo.stuId = sid;
+            if(!studentInfo.studyStartTime){
+                studentInfo.studyStartTime = new Date().toISOString();
+            }
+            saveStudentLocal();
+            addStudyLog("student_login",{name:n,stuId:sid});
+            overlay.classList.remove("active");
+            alert("登录成功，开始学习，操作将自动记录");
+        });
+    }
+    // 提交学习记录弹窗
+    const subOverlay = document.getElementById("submitLogOverlay");
+    const stuInfoDom = document.getElementById("submitStuInfo");
+    const emailInp = document.getElementById("submitTeacherEmail");
+    const previewTa = document.getElementById("submitLogPreview");
+    const subCancel = document.getElementById("submitLogCancel");
+    const subOk = document.getElementById("submitLogOk");
+    if(btnSendLog){
+        btnSendLog.addEventListener("click",function(){
+            if(!studentInfo.name||!studentInfo.stuId){
+                alert("请先完成【学生登录】");
+                return;
+            }
+            studentInfo.studyEndTime = new Date().toISOString();
+            saveStudentLocal();
+            subOverlay.classList.add("active");
+            stuInfoDom.textContent = "姓名："+studentInfo.name+" ｜学号："+studentInfo.stuId;
+            emailInp.value = DEFAULT_TEACHER_EMAIL;
+            const exportObj = {
+                student: studentInfo,
+                logs: studyLog
+            };
+            previewTa.value = JSON.stringify(exportObj,null,2);
+        });
+    }
+    if(subCancel){
+        subCancel.addEventListener("click",function(){ subOverlay.classList.remove("active"); });
+    }
+    if(subOk){
+        subOk.addEventListener("click",function(){
+            const exportObj = {
+                student: studentInfo,
+                logs: studyLog
+            };
+            const jsonStr = JSON.stringify(exportObj,null,2);
+            //浏览器下载
+            const blob = new Blob([jsonStr],{type:"application/json"});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            const fn = studentInfo.name+"‑"+studentInfo.stuId+"‑"+(new Date().getTime())+".json";
+            a.href = url;
+            a.download = fn;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            //唤起mailto
+            const mailtoLink = "mailto:"+encodeURIComponent(emailInp.value)+"?subject="+encodeURIComponent("学习记录‑"+studentInfo.name+"‑"+studentInfo.stuId);
+            window.open(mailtoLink,"_self");
+            subOverlay.classList.remove("active");
+            alert("已下载日志文件，同时唤起邮件客户端");
+        });
+    }
+})();
+/* ===== 节点右键菜单辅助函数 ===== */
+function noteError(e){ showToast(e.message || String(e), 4500); }
+function descendants(id){
+  var seen = {}, todo = [id];
+  while(todo.length){
+    var cur = todo.pop();
+    if(seen[cur]) continue;
+    seen[cur] = 1;
+    (childrenMap[cur] || []).forEach(function(c){ todo.push(c); });
+  }
+  return seen;
+}
+function rebuildTrees(){
+  childrenMap = {}; parentMap = {}; dataById = {};
+  NODES.forEach(function(n){ childrenMap[n.id] = []; dataById[n.id] = n; });
+  LINKS.forEach(function(l){
+    var rel = (l.relation || "").replace(/\s/g, "");
+    if(rel.indexOf("包含") >= 0){
+      var s = l.source, t = l.target;
+      if(!parentMap[t]) parentMap[t] = s;
+      if(childrenMap[s]) childrenMap[s].push(t);
+    }
+  });
+  // 重建 categories，确保新增节点的层级类别存在
+  var maxCat = 0;
+  NODES.forEach(function(n){ if(n.category > maxCat) maxCat = n.category; });
+  if(maxCat < 3) maxCat = 3;
+  categories = [];
+  for(var ci = 0; ci <= maxCat; ci++){
+    categories.push({ name: catName(ci), itemStyle: { color: CATEGORY_COLORS[ci % CATEGORY_COLORS.length] } });
+  }
+}
+function commitGraph(){
+  rebuildTrees();
+  buildGraph();
+  buildLegend();
+  applyHighlight();
+}
+//【修改】addChild支持批量节点；分割符 | ;
+function addChild(parentId, multiNamesText){
+  var parent = dataById[parentId];
+  if(!parent) throw new Error("当前节点不存在");
+  // 同时支持 | 和 ; 分割
+  const nameList = multiNamesText.split(/[|;]/).map(s=>s.trim()).filter(s=>!!s);
+  if(nameList.length===0) throw new Error("未输入有效节点名称！多个节点用 | 或者 ; 分隔");
+  const invalidChars = /[<>:"/\\|?*]/;
+  nameList.forEach(name=>{
+      if(invalidChars.test(name) || name === "." || name === ".."){
+          throw new Error(`节点名【${name}】含有非法字符 < > : " / \\ | ? * 或为 . ..`);
+      }
+      if((childrenMap[parentId]||[]).some(cid=> dataById[cid].name === name)){
+          throw new Error(`该父节点下已存在同名节点【${name}】`);
+      }
+  });
+  nameList.forEach(name=>{
+      var id = "node_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+      var ancestors = (parent._ancestor_names || [parent.name]).concat([name]);
+      var n = {
+        id: id, name: name,
+        category: Number(parent.category) + 1,
+        symbolSize: Math.max(14, 30 - (parent.category * 3)),
+        _ancestor_names: ancestors,
+        _virtual_dir_path: (parent._virtual_dir_path || "").replace(/[\\/]$/, "") + "\\" + name,
+        _dir_files: []
+      };
+      NODES.push(n);
+      LINKS.push({ source: parentId, target: id, relation: "包含" });
+      addStudyLog("node_add", { nodeId: id, nodeName: name, parentId: parentId });
+  });
+  commitGraph();
+}
+//【新增】renameNode 修改节点名称；同步更新 _virtual_dir_path；同步更新_ancestor_names数组
+function renameNode(nodeId, newName){
+    const nd = dataById[nodeId];
+    if(!nd) throw new Error("找不到目标节点");
+    newName = newName.trim();
+    if(!newName) throw new Error("节点名称不能为空");
+    const invalidChars = /[<>:"/\\|?*]/;
+    if(invalidChars.test(newName) || newName === "." || newName === ".."){
+        throw new Error("节点名称包含非法字符 < > : \" / \\ | ? * 或为 . ..");
+    }
+    // 检查同父亲下是否重名
+    const pid = parentMap[nodeId];
+    if(pid){
+        const siblings = childrenMap[pid]||[];
+        for(const sid of siblings){
+            if(sid!==nodeId && dataById[sid].name === newName){
+                throw new Error("父节点下已经存在同名节点");
+            }
+        }
+    }
+    const oldName = nd.name;
+    nd.name = newName;
+    // 更新虚拟目录路径：替换路径最后一段文件夹名
+    if(nd._virtual_dir_path){
+        const arr = nd._virtual_dir_path.split("\\");
+        arr[arr.length-1] = newName;
+        nd._virtual_dir_path = arr.join("\\");
+    }
+    // 更新祖先链数组最后一项
+    if(Array.isArray(nd._ancestor_names)){
+        nd._ancestor_names[nd._ancestor_names.length-1] = newName;
+    }
+    //递归所有子节点：修正子节点的_ancestor_names链
+    const childIds = descendants(nodeId);
+    delete childIds[nodeId];
+    for(const cidStr of Object.keys(childIds)){
+        const cid = cidStr;
+        const childNd = dataById[cid];
+        if(!childNd) continue;
+        if(Array.isArray(childNd._ancestor_names)){
+            const idx = childNd._ancestor_names.indexOf(oldName);
+            if(idx>=0) childNd._ancestor_names[idx] = newName;
+        }
+        //子节点虚拟目录路径也同步替换父段
+        if(childNd._virtual_dir_path){
+            childNd._virtual_dir_path = childNd._virtual_dir_path.replace("\\"+oldName+"\\","\\"+newName+"\\");
+        }
+    }
+    addStudyLog("node_rename",{nodeId:nodeId,oldName:oldName,newName:newName});
+    commitGraph();
+    showToast(`✅节点已修改名称：「${oldName}」→「${newName}」`,2200);
+}
+function deleteBranch(id){
+  var ids = descendants(id);
+  var n = dataById[id];
+  NODES = NODES.filter(function(nd){ return !ids[nd.id]; });
+  LINKS = LINKS.filter(function(l){ return !ids[l.source] && !ids[l.target]; });
+  if(ids[focusedNodeId]) focusedNodeId = null;
+  addStudyLog("node_delete", { nodeId: id, nodeName: n ? n.name : "", deletedCount: Object.keys(ids).length });
+  commitGraph();
+}
+function showWork(title){
+  modalTitle.textContent = title;
+  modalBody.innerHTML = "";
+  overlay.classList.add("active");
+  centerModal();
+}
+function queryBranch(id){
+  showWork("下层节点路径图");
+  var root = document.createElement("ul");
+  root.className = "kg-path-tree";
+  modalBody.appendChild(root);
+  function walk(current, list, seen){
+    var li = document.createElement("li");
+    li.textContent = dataById[current] ? dataById[current].name : current;
+    list.appendChild(li);
+    if(seen[current]) return;
+    var next = {}; for(var k in seen) next[k] = 1; next[current] = 1;
+    var children = childrenMap[current] || [];
+    if(children.length){
+      var ul = document.createElement("ul");
+      li.appendChild(ul);
+      children.forEach(function(c){ walk(c, ul, next); });
+    }
+  }
+  walk(id, root, {});
+  addStudyLog("node_query", { nodeId: id });
+}
+function searchNodes(){
+  var term = prompt("输入节点名称关键词：");
+  if(term === null) return;
+  term = term.trim();
+  if(!term) return;
+  showWork("搜索结果：" + term);
+  var matches = NODES.filter(function(n){
+    return n.name.toLowerCase().indexOf(term.toLowerCase()) >= 0;
+  });
+  if(matches.length === 0){
+    var empty = document.createElement("p");
+    empty.style.color = "#888";
+    empty.style.padding = "20px";
+    empty.textContent = "没有找到匹配节点";
+    modalBody.appendChild(empty);
+  } else {
+    matches.forEach(function(n){
+      var row = document.createElement("p");
+      row.style.fontSize = "13px";
+      row.style.margin = "4px 0";
+      row.textContent = n.name + " ｜ " + ((n._ancestor_names || []).join(" → "));
+      modalBody.appendChild(row);
+    });
+  }
+  addStudyLog("node_search", { term: term, resultCount: matches.length });
+}
+function openResources(n, quiz){
+  if(!quiz){
+    openModal(n);
+    addStudyLog("resource_open", { nodeId: n.id, nodeName: n.name });
+    return;
+  }
+  modalTitle.textContent = "测验：" + n.name;
+  modalBody.innerHTML = "";
+  var info = document.createElement("div");
+  info.className = "file-info";
+  info.textContent = "文件路径：" + (n._virtual_dir_path || "未设置");
+  modalBody.appendChild(info);
+  var allFiles = n._dir_files || [];
+  var quizFiles = allFiles.filter(function(f){ return f.name.indexOf("test_") === 0; });
+  if(quizFiles.length === 0){
+    var empty = document.createElement("p");
+    empty.style.color = "#888";
+    empty.style.padding = "16px";
+    empty.textContent = "没有以 test_ 开头的测验资源";
+    modalBody.appendChild(empty);
+  } else {
+    quizFiles.forEach(function(f){
+      var row = document.createElement("div");
+      row.style.margin = "8px 0";
+      var link = document.createElement("button");
+      link.className = "modal-btn";
+      link.textContent = "📄 " + f.name;
+      link.onclick = function(){
+        //测验全部新窗口打开
+        openInNewWindow(f.url,f.name);
+        addStudyLog("quiz_open", { nodeId: n.id, nodeName: n.name, fileName: f.name });
+      };
+      row.appendChild(link);
+      modalBody.appendChild(row);
+    });
+  }
+  var closeDiv = document.createElement("div");
+  closeDiv.style.textAlign = "right";
+  closeDiv.style.marginTop = "10px";
+  closeDiv.innerHTML = '<button class="modal-btn" id="qrClose">✕ 关闭</button>';
+  modalBody.appendChild(closeDiv);
+  document.getElementById("qrClose").onclick = closeModal;
+  overlay.classList.add("active");
+  centerModal();
+}
+// 节点右键菜单绑定【增加rename绑定】
+(function bindContextMenu(){
+    var menuDom = document.getElementById("nodeContextMenu");
+    if(!menuDom) return;
+    function ctxTarget(){ return dataById[rightClickTargetNodeId]; }
+    // 编辑子菜单展开/收起
+    var ctxEditEl = document.getElementById("ctxEdit");
+    if(ctxEditEl){ ctxEditEl.addEventListener("click", function(){
+        var sub = document.getElementById("ctxEditRows");
+        if(sub) sub.hidden = !sub.hidden;
+    }); }
+    //====修改点：右键触发，关闭echarts tooltip悬浮提示====
+    document.addEventListener("mousedown", function(e){
+        if(!menuDom.contains(e.target)){
+            menuDom.style.display = "none";
+            rightClickTargetNodeId = null;
+            chart.dispatchAction({type:'hideTip'}); //关闭悬浮tooltip
+        }
+    });
+    // 添加子节点【支持批量】
+    var ctxAdd = document.getElementById("ctxAddChild");
+    if(ctxAdd){ ctxAdd.addEventListener("click", function(){
+        menuDom.style.display = "none";
+        var n = ctxTarget();
+        if(!n) return;
+        var nameText = prompt("添加下级节点，多个节点用 | 或者 ; 分隔", "节点A;节点B|节点C");
+        if(nameText !== null){ try{ addChild(n.id, nameText); }catch(e){ noteError(e); } }
+    }); }
+    //【新增修改节点名称】
+    var ctxRename = document.getElementById("ctxRenameNode");
+    if(ctxRename){ ctxRename.addEventListener("click",function(){
+        menuDom.style.display = "none";
+        const nd = ctxTarget();
+        if(!nd) return;
+        const newVal = prompt("修改节点名称", nd.name);
+        if(newVal!==null){
+            try{ renameNode(nd.id, newVal); }catch(err){ noteError(err); }
+        }
+    });}
+    // 删除节点
+    var ctxDel = document.getElementById("ctxDelNode");
+    if(ctxDel){ ctxDel.addEventListener("click", function(){
+        menuDom.style.display = "none";
+        var n = ctxTarget();
+        if(!n) return;
+        var cnt = Object.keys(descendants(n.id)).length;
+        if(confirm('确认删除"' + n.name + '"及其全部下层节点（共' + cnt + '个）？')){
+            deleteBranch(n.id);
+        }
+    }); }
+    // 查询分支
+    var ctxQueryEl = document.getElementById("ctxQuery");
+    if(ctxQueryEl){ ctxQueryEl.addEventListener("click", function(){
+        menuDom.style.display = "none";
+        var n = ctxTarget();
+        if(n) queryBranch(n.id);
+    }); }
+    // 搜索节点
+    var ctxSearchEl = document.getElementById("ctxSearch");
+    if(ctxSearchEl){ ctxSearchEl.addEventListener("click", function(){
+        menuDom.style.display = "none";
+        searchNodes();
+    }); }
+    // 关联节点（仅弹窗输入，不再进入全局pendingAssociation模式）
+    var ctxLinkEl = document.getElementById("ctxLink");
+    if(ctxLinkEl){ ctxLinkEl.addEventListener("click", function(){
+        menuDom.style.display = "none";
+        var n = ctxTarget();
+        if(!n) return;
+        const targetId = prompt("请输入目标节点ID");
+        if(!targetId) return;
+        const tgtNd = dataById[targetId];
+        if(!tgtNd){ alert("找不到该ID节点"); return; }
+        const relText = prompt("输入关联关系名称","关联");
+        if(!relText) return;
+        LINKS.push({source:n.id, target:targetId, relation:relText});
+        addStudyLog("node_associate_manual",{source:n.id,target:targetId,relation:relText});
+        commitGraph();
+        showToast("✅已创建跨节点关联关系",1800);
+    }); }
+    // 资源
+    var ctxRes = document.getElementById("ctxResources");
+    if(ctxRes){ ctxRes.addEventListener("click", function(){
+        menuDom.style.display = "none";
+        var n = ctxTarget();
+        if(n) openResources(n, false);
+    }); }
+    // 测验
+    var ctxQuizEl = document.getElementById("ctxQuiz");
+    if(ctxQuizEl){ ctxQuizEl.addEventListener("click", function(){
+        menuDom.style.display = "none";
+        var n = ctxTarget();
+        if(n) openResources(n, true);
+    }); }
+})();
+// ============【学生学习日志模块 新增结束】================
+var FNPATH_MAP = {"": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\", "__cross_module_info__": {"enabled": false, "root": "跨模块", "unknown_nodes": [], "migrated_contains": [], "normal_relations": []}};
+var NODES = [{"id": "m0", "name": "计算机视觉基础", "category": 0, "symbolSize": 72, "_name_key": "计算机视觉基础", "_ancestor_names": ["计算机视觉基础"], "_dir_files": [{"name": "计算机视觉基础.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/计算机视觉基础.html"}, {"name": "计算机视觉基础.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/计算机视觉基础.pdf"}, {"name": "计算机视觉基础.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/计算机视觉基础.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础"}, {"id": "m1", "name": "开发工具", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "开发工具"], "_dir_files": [{"name": "开发工具.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/开发工具.html"}, {"name": "开发工具.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/开发工具.pdf"}, {"name": "开发工具.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/开发工具.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具"}, {"id": "m2", "name": "图像基础", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "图像基础"], "_dir_files": [{"name": "图像基础.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像基础.html"}, {"name": "图像基础.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像基础.pdf"}, {"name": "图像基础.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像基础.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础"}, {"id": "m3", "name": "图像处理", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "图像处理"], "_dir_files": [{"name": "图像处理.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像处理.html"}, {"name": "图像处理.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像处理.pdf"}, {"name": "图像处理.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像处理.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理"}, {"id": "m4", "name": "特征与表达", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "特征与表达"], "_dir_files": [{"name": "特征与表达.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征与表达.html"}, {"name": "特征与表达.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征与表达.pdf"}, {"name": "特征与表达.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征与表达.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达"}, {"id": "m5", "name": "深度模型", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "深度模型"], "_dir_files": [{"name": "深度模型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/深度模型.html"}, {"name": "深度模型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/深度模型.pdf"}, {"name": "深度模型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/深度模型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型"}, {"id": "m6", "name": "学习范式", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "学习范式"], "_dir_files": [{"name": "学习范式.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/学习范式.html"}, {"name": "学习范式.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/学习范式.pdf"}, {"name": "学习范式.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/学习范式.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\学习范式"}, {"id": "m7", "name": "生成模型", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "生成模型"], "_dir_files": [{"name": "生成模型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/生成模型.html"}, {"name": "生成模型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/生成模型.pdf"}, {"name": "生成模型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/生成模型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\生成模型"}, {"id": "m8", "name": "视觉任务", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "视觉任务"], "_dir_files": [{"name": "视觉任务.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/视觉任务.html"}, {"name": "视觉任务.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/视觉任务.pdf"}, {"name": "视觉任务.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/视觉任务.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务"}, {"id": "m9", "name": "典型应用", "category": 1, "symbolSize": 48, "_ancestor_names": ["计算机视觉基础", "典型应用"], "_dir_files": [{"name": "典型应用.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/典型应用.html"}, {"name": "典型应用.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/典型应用.pdf"}, {"name": "典型应用.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/典型应用.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用"}, {"id": "m1-1", "name": "环境与工具", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "开发工具", "环境与工具"], "_dir_files": [{"name": "环境与工具.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/环境与工具.html"}, {"name": "环境与工具.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/环境与工具.pdf"}, {"name": "环境与工具.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/环境与工具.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\环境与工具"}, {"id": "m1-2", "name": "Python语法", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法"], "_dir_files": [{"name": "Python_核心知识点_知识图谱.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/Python_核心知识点_知识图谱.html"}, {"name": "Python_核心知识点_知识图谱.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/Python_核心知识点_知识图谱.txt"}, {"name": "Python语法.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/Python语法.html"}, {"name": "Python语法.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/Python语法.pdf"}, {"name": "Python语法.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/Python语法.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法"}, {"id": "m1-3", "name": "NumPy", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy"], "_dir_files": [{"name": "NumPy.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/NumPy.html"}, {"name": "NumPy.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/NumPy.pdf"}, {"name": "NumPy.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/NumPy.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy"}, {"id": "m1-4", "name": "OpenCV基础", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "开发工具", "OpenCV基础"], "_dir_files": [{"name": "OpenCV基础-知识图谱OK.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/OpenCV基础-知识图谱OK.html"}, {"name": "OpenCV基础-知识图谱OK.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/OpenCV基础-知识图谱OK.txt"}, {"name": "OpenCV基础.docx", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/OpenCV基础.docx"}, {"name": "OpenCV基础.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/OpenCV基础.html"}, {"name": "OpenCV基础.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/OpenCV基础.pdf"}, {"name": "OpenCV基础.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/OpenCV基础.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\OpenCV基础"}, {"id": "m1-5", "name": "PyTorch基础", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础"], "_dir_files": [{"name": "PyTorch基础.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/PyTorch基础.html"}, {"name": "PyTorch基础.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/PyTorch基础.pdf"}, {"name": "PyTorch基础.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/PyTorch基础.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础"}, {"id": "m2-1", "name": "数字图像表示", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像基础", "数字图像表示"], "_dir_files": [{"name": "数字图像表示.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/数字图像表示.html"}, {"name": "数字图像表示.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/数字图像表示.pdf"}, {"name": "数字图像表示.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/数字图像表示.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\数字图像表示"}, {"id": "m2-2", "name": "成像模型", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像基础", "成像模型"], "_dir_files": [{"name": "成像模型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/成像模型.html"}, {"name": "成像模型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/成像模型.pdf"}, {"name": "成像模型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/成像模型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\成像模型"}, {"id": "m2-3", "name": "颜色空间", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像基础", "颜色空间"], "_dir_files": [{"name": "颜色空间.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/颜色空间.html"}, {"name": "颜色空间.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/颜色空间.pdf"}, {"name": "颜色空间.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/颜色空间.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\颜色空间"}, {"id": "m2-4", "name": "采样与量化", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像基础", "采样与量化"], "_dir_files": [{"name": "采样与量化.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/采样与量化.html"}, {"name": "采样与量化.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/采样与量化.pdf"}, {"name": "采样与量化.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/采样与量化.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\采样与量化"}, {"id": "m2-5", "name": "图像文件格式", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式"], "_dir_files": [{"name": "图像文件格式.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像文件格式.html"}, {"name": "图像文件格式.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像文件格式.pdf"}, {"name": "图像文件格式.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像文件格式.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式"}, {"id": "m3-1", "name": "直方图", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像处理", "直方图"], "_dir_files": [{"name": "直方图.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图.html"}, {"name": "直方图.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图.pdf"}, {"name": "直方图.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\直方图"}, {"id": "m3-2", "name": "图像增强", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强"], "_dir_files": [{"name": "图像增强.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/图像增强.html"}, {"name": "图像增强.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/图像增强.pdf"}, {"name": "图像增强.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/图像增强.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强"}, {"id": "m3-3", "name": "图像滤波", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像滤波"], "_dir_files": [{"name": "图像滤波.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/图像滤波.html"}, {"name": "图像滤波.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/图像滤波.pdf"}, {"name": "图像滤波.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/图像滤波.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像滤波"}, {"id": "m3-4", "name": "几何变换", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像处理", "几何变换"], "_dir_files": [{"name": "几何变换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/几何变换.html"}, {"name": "几何变换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/几何变换.pdf"}, {"name": "几何变换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/几何变换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\几何变换"}, {"id": "m3-5", "name": "边缘检测", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像处理", "边缘检测"], "_dir_files": [{"name": "边缘检测.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/边缘检测.html"}, {"name": "边缘检测.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/边缘检测.pdf"}, {"name": "边缘检测.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/边缘检测.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\边缘检测"}, {"id": "m3-6", "name": "形态学", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "图像处理", "形态学"], "_dir_files": [{"name": "形态学.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/形态学.html"}, {"name": "形态学.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/形态学.pdf"}, {"name": "形态学.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/形态学.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\形态学"}, {"id": "m4-1", "name": "颜色/纹理特征", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "特征与表达", "颜色/纹理特征"], "_dir_files": [], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\颜色/纹理特征"}, {"id": "m4-2", "name": "角点检测", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "特征与表达", "角点检测"], "_dir_files": [{"name": "角点检测.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/角点检测.html"}, {"name": "角点检测.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/角点检测.pdf"}, {"name": "角点检测.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/角点检测.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\角点检测"}, {"id": "m4-3", "name": "直线检测", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "特征与表达", "直线检测"], "_dir_files": [{"name": "直线检测.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/直线检测/直线检测.html"}, {"name": "直线检测.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/直线检测/直线检测.pdf"}, {"name": "直线检测.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/直线检测/直线检测.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\直线检测"}, {"id": "m4-4", "name": "SIFT与ORB", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "特征与表达", "SIFT与ORB"], "_dir_files": [{"name": "SIFT与ORB.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/SIFT与ORB/SIFT与ORB.html"}, {"name": "SIFT与ORB.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/SIFT与ORB/SIFT与ORB.pdf"}, {"name": "SIFT与ORB.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/SIFT与ORB/SIFT与ORB.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\SIFT与ORB"}, {"id": "m4-5", "name": "尺度不变特征HOG", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "特征与表达", "尺度不变特征HOG"], "_dir_files": [{"name": "尺度不变特征HOG.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/尺度不变特征HOG.html"}, {"name": "尺度不变特征HOG.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/尺度不变特征HOG.pdf"}, {"name": "尺度不变特征HOG.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/尺度不变特征HOG.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\尺度不变特征HOG"}, {"id": "m4-6", "name": "特征匹配", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征匹配"], "_dir_files": [{"name": "特征匹配.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/特征匹配.html"}, {"name": "特征匹配.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/特征匹配.pdf"}, {"name": "特征匹配.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/特征匹配.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征匹配"}, {"id": "m4-7", "name": "特征金字塔", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征金字塔"], "_dir_files": [{"name": "特征金字塔.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/特征金字塔.html"}, {"name": "特征金字塔.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/特征金字塔.pdf"}, {"name": "特征金字塔.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/特征金字塔.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征金字塔"}, {"id": "m5-1", "name": "卷积神经网络CNN", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "卷积神经网络CNN"], "_dir_files": [{"name": "卷积神经网络CNN.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/卷积神经网络CNN.html"}, {"name": "卷积神经网络CNN.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/卷积神经网络CNN.pdf"}, {"name": "卷积神经网络CNN.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/卷积神经网络CNN.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\卷积神经网络CNN"}, {"id": "m5-10", "name": "Transformer架构", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "Transformer架构"], "_dir_files": [{"name": "Transformer架构.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/Transformer架构/Transformer架构.html"}, {"name": "Transformer架构.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/Transformer架构/Transformer架构.pdf"}, {"name": "Transformer架构.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/Transformer架构/Transformer架构.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\Transformer架构"}, {"id": "m5-2", "name": "经典CNN架构", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "经典CNN架构"], "_dir_files": [{"name": "经典CNN架构.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/经典CNN架构/经典CNN架构.html"}, {"name": "经典CNN架构.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/经典CNN架构/经典CNN架构.pdf"}, {"name": "经典CNN架构.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/经典CNN架构/经典CNN架构.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\经典CNN架构"}, {"id": "m5-3", "name": "ViT", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "ViT"], "_dir_files": [{"name": "ViT.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/ViT/ViT.html"}, {"name": "ViT.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/ViT/ViT.pdf"}, {"name": "ViT.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/ViT/ViT.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\ViT"}, {"id": "m5-4", "name": "损失函数", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "损失函数"], "_dir_files": [{"name": "损失函数.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/损失函数/损失函数.html"}, {"name": "损失函数.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/损失函数/损失函数.pdf"}, {"name": "损失函数.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/损失函数/损失函数.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\损失函数"}, {"id": "m5-5", "name": "优化器", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "优化器"], "_dir_files": [{"name": "优化器.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/优化器/优化器.html"}, {"name": "优化器.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/优化器/优化器.pdf"}, {"name": "优化器.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/优化器/优化器.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\优化器"}, {"id": "m5-6", "name": "正则化与训练技巧", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "正则化与训练技巧"], "_dir_files": [{"name": "正则化与训练技巧.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/正则化与训练技巧/正则化与训练技巧.html"}, {"name": "正则化与训练技巧.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/正则化与训练技巧/正则化与训练技巧.pdf"}, {"name": "正则化与训练技巧.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/正则化与训练技巧/正则化与训练技巧.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\正则化与训练技巧"}, {"id": "m5-7", "name": "注意力机制", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "注意力机制"], "_dir_files": [{"name": "注意力机制.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/注意力机制/注意力机制.html"}, {"name": "注意力机制.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/注意力机制/注意力机制.pdf"}, {"name": "注意力机制.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/注意力机制/注意力机制.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\注意力机制"}, {"id": "m5-8", "name": "视觉Transformer", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "视觉Transformer"], "_dir_files": [{"name": "视觉Transformer.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/视觉Transformer/视觉Transformer.html"}, {"name": "视觉Transformer.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/视觉Transformer/视觉Transformer.pdf"}, {"name": "视觉Transformer.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/视觉Transformer/视觉Transformer.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\视觉Transformer"}, {"id": "m5-9", "name": "经典网络结构", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "深度模型", "经典网络结构"], "_dir_files": [{"name": "经典网络结构.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/经典网络结构/经典网络结构.html"}, {"name": "经典网络结构.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/经典网络结构/经典网络结构.pdf"}, {"name": "经典网络结构.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/经典网络结构/经典网络结构.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\经典网络结构"}, {"id": "m6-1", "name": "监督学习", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "学习范式", "监督学习"], "_dir_files": [{"name": "监督学习.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/监督学习/监督学习.html"}, {"name": "监督学习.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/监督学习/监督学习.pdf"}, {"name": "监督学习.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/监督学习/监督学习.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\学习范式\\监督学习"}, {"id": "m6-2", "name": "无监督学习", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "学习范式", "无监督学习"], "_dir_files": [{"name": "无监督学习.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/无监督学习/无监督学习.html"}, {"name": "无监督学习.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/无监督学习/无监督学习.pdf"}, {"name": "无监督学习.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/无监督学习/无监督学习.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\学习范式\\无监督学习"}, {"id": "m6-3", "name": "自监督学习(对比学习、掩码建模)", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "学习范式", "自监督学习(对比学习、掩码建模)"], "_dir_files": [{"name": "自监督学习(对比学习、掩码建模).html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/自监督学习(对比学习、掩码建模)/自监督学习(对比学习、掩码建模).html"}, {"name": "自监督学习(对比学习、掩码建模).pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/自监督学习(对比学习、掩码建模)/自监督学习(对比学习、掩码建模).pdf"}, {"name": "自监督学习(对比学习、掩码建模).txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/自监督学习(对比学习、掩码建模)/自监督学习(对比学习、掩码建模).txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\学习范式\\自监督学习(对比学习、掩码建模)"}, {"id": "m6-4", "name": "半监督/弱监督", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "学习范式", "半监督/弱监督"], "_dir_files": [], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\学习范式\\半监督/弱监督"}, {"id": "m6-5", "name": "迁移学习", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "学习范式", "迁移学习"], "_dir_files": [{"name": "迁移学习.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/迁移学习/迁移学习.html"}, {"name": "迁移学习.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/迁移学习/迁移学习.pdf"}, {"name": "迁移学习.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/学习范式/迁移学习/迁移学习.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\学习范式\\迁移学习"}, {"id": "m7-1", "name": "VAE", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "生成模型", "VAE"], "_dir_files": [{"name": "VAE.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/VAE/VAE.html"}, {"name": "VAE.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/VAE/VAE.pdf"}, {"name": "VAE.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/VAE/VAE.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\生成模型\\VAE"}, {"id": "m7-2", "name": "GAN系列", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "生成模型", "GAN系列"], "_dir_files": [{"name": "GAN系列.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/GAN系列/GAN系列.html"}, {"name": "GAN系列.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/GAN系列/GAN系列.pdf"}, {"name": "GAN系列.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/GAN系列/GAN系列.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\生成模型\\GAN系列"}, {"id": "m7-3", "name": "扩散模型", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "生成模型", "扩散模型"], "_dir_files": [{"name": "扩散模型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/扩散模型/扩散模型.html"}, {"name": "扩散模型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/扩散模型/扩散模型.pdf"}, {"name": "扩散模型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/扩散模型/扩散模型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\生成模型\\扩散模型"}, {"id": "m7-4", "name": "生成模型训练技巧", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "生成模型", "生成模型训练技巧"], "_dir_files": [{"name": "生成模型训练技巧.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/生成模型训练技巧/生成模型训练技巧.html"}, {"name": "生成模型训练技巧.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/生成模型训练技巧/生成模型训练技巧.pdf"}, {"name": "生成模型训练技巧.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/生成模型训练技巧/生成模型训练技巧.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\生成模型\\生成模型训练技巧"}, {"id": "m7-5", "name": "图像生成与编辑", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "生成模型", "图像生成与编辑"], "_dir_files": [{"name": "图像生成与编辑.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/图像生成与编辑/图像生成与编辑.html"}, {"name": "图像生成与编辑.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/图像生成与编辑/图像生成与编辑.pdf"}, {"name": "图像生成与编辑.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/生成模型/图像生成与编辑/图像生成与编辑.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\生成模型\\图像生成与编辑"}, {"id": "m8-1", "name": "图像分类", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "视觉任务", "图像分类"], "_dir_files": [{"name": "图像分类.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/图像分类/图像分类.html"}, {"name": "图像分类.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/图像分类/图像分类.pdf"}, {"name": "图像分类.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/图像分类/图像分类.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务\\图像分类"}, {"id": "m8-2", "name": "目标检测", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "视觉任务", "目标检测"], "_dir_files": [{"name": "目标检测.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/目标检测/目标检测.html"}, {"name": "目标检测.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/目标检测/目标检测.pdf"}, {"name": "目标检测.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/目标检测/目标检测.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务\\目标检测"}, {"id": "m8-3", "name": "语义/实例分割", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "视觉任务", "语义/实例分割"], "_dir_files": [], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务\\语义/实例分割"}, {"id": "m8-4", "name": "姿态估计", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "视觉任务", "姿态估计"], "_dir_files": [{"name": "姿态估计.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/姿态估计/姿态估计.html"}, {"name": "姿态估计.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/姿态估计/姿态估计.pdf"}, {"name": "姿态估计.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/姿态估计/姿态估计.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务\\姿态估计"}, {"id": "m8-5", "name": "目标跟踪", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "视觉任务", "目标跟踪"], "_dir_files": [{"name": "目标跟踪.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/目标跟踪/目标跟踪.html"}, {"name": "目标跟踪.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/目标跟踪/目标跟踪.pdf"}, {"name": "目标跟踪.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/目标跟踪/目标跟踪.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务\\目标跟踪"}, {"id": "m8-6", "name": "图像检索", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "视觉任务", "图像检索"], "_dir_files": [{"name": "图像检索.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/图像检索/图像检索.html"}, {"name": "图像检索.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/图像检索/图像检索.pdf"}, {"name": "图像检索.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/图像检索/图像检索.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务\\图像检索"}, {"id": "m8-7", "name": "三维视觉", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "视觉任务", "三维视觉"], "_dir_files": [{"name": "三维视觉.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/三维视觉/三维视觉.html"}, {"name": "三维视觉.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/三维视觉/三维视觉.pdf"}, {"name": "三维视觉.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/视觉任务/三维视觉/三维视觉.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\视觉任务\\三维视觉"}, {"id": "m9-1", "name": "人脸识别", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "典型应用", "人脸识别"], "_dir_files": [{"name": "人脸识别.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/人脸识别/人脸识别.html"}, {"name": "人脸识别.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/人脸识别/人脸识别.pdf"}, {"name": "人脸识别.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/人脸识别/人脸识别.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用\\人脸识别"}, {"id": "m9-2", "name": "光学字符识别OCR", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "典型应用", "光学字符识别OCR"], "_dir_files": [{"name": "光学字符识别OCR.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/光学字符识别OCR/光学字符识别OCR.html"}, {"name": "光学字符识别OCR.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/光学字符识别OCR/光学字符识别OCR.pdf"}, {"name": "光学字符识别OCR.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/光学字符识别OCR/光学字符识别OCR.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用\\光学字符识别OCR"}, {"id": "m9-3", "name": "自动驾驶感知", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "典型应用", "自动驾驶感知"], "_dir_files": [{"name": "自动驾驶感知.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/自动驾驶感知/自动驾驶感知.html"}, {"name": "自动驾驶感知.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/自动驾驶感知/自动驾驶感知.pdf"}, {"name": "自动驾驶感知.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/自动驾驶感知/自动驾驶感知.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用\\自动驾驶感知"}, {"id": "m9-4", "name": "医学影像分析", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "典型应用", "医学影像分析"], "_dir_files": [{"name": "医学影像分析.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/医学影像分析/医学影像分析.html"}, {"name": "医学影像分析.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/医学影像分析/医学影像分析.pdf"}, {"name": "医学影像分析.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/医学影像分析/医学影像分析.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用\\医学影像分析"}, {"id": "m9-5", "name": "工业质检", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "典型应用", "工业质检"], "_dir_files": [{"name": "工业质检.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/工业质检/工业质检.html"}, {"name": "工业质检.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/工业质检/工业质检.pdf"}, {"name": "工业质检.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/工业质检/工业质检.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用\\工业质检"}, {"id": "m9-6", "name": "行为识别", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "典型应用", "行为识别"], "_dir_files": [{"name": "行为识别.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/行为识别/行为识别.html"}, {"name": "行为识别.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/行为识别/行为识别.pdf"}, {"name": "行为识别.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/行为识别/行为识别.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用\\行为识别"}, {"id": "m9-7", "name": "AIGC案例", "category": 2, "symbolSize": 30, "_ancestor_names": ["计算机视觉基础", "典型应用", "AIGC案例"], "_dir_files": [{"name": "AIGC案例.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/AIGC案例/AIGC案例.html"}, {"name": "AIGC案例.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/AIGC案例/AIGC案例.pdf"}, {"name": "AIGC案例.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/典型应用/AIGC案例/AIGC案例.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\典型应用\\AIGC案例"}, {"id": "m1-1-1", "name": "Anaconda", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "环境与工具", "Anaconda"], "_dir_files": [{"name": "Anaconda.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Anaconda/Anaconda.html"}, {"name": "Anaconda.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Anaconda/Anaconda.pdf"}, {"name": "Anaconda.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Anaconda/Anaconda.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\环境与工具\\Anaconda"}, {"id": "m1-1-2", "name": "Jupyter Notebook", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "环境与工具", "Jupyter Notebook"], "_dir_files": [{"name": "Jupyter Notebook.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Jupyter Notebook/Jupyter Notebook.html"}, {"name": "Jupyter Notebook.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Jupyter Notebook/Jupyter Notebook.pdf"}, {"name": "Jupyter Notebook.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Jupyter Notebook/Jupyter Notebook.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\环境与工具\\Jupyter Notebook"}, {"id": "m1-1-3", "name": "VS Code", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "环境与工具", "VS Code"], "_dir_files": [{"name": "VS Code.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/VS Code/VS Code.html"}, {"name": "VS Code.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/VS Code/VS Code.pdf"}, {"name": "VS Code.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/VS Code/VS Code.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\环境与工具\\VS Code"}, {"id": "m1-1-4", "name": "Git基础", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "环境与工具", "Git基础"], "_dir_files": [{"name": "Git基础.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Git基础/Git基础.html"}, {"name": "Git基础.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Git基础/Git基础.pdf"}, {"name": "Git基础.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/Git基础/Git基础.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\环境与工具\\Git基础"}, {"id": "m1-1-5", "name": "命令行操作", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "环境与工具", "命令行操作"], "_dir_files": [{"name": "命令行操作.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/命令行操作/命令行操作.html"}, {"name": "命令行操作.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/命令行操作/命令行操作.pdf"}, {"name": "命令行操作.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/环境与工具/命令行操作/命令行操作.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\环境与工具\\命令行操作"}, {"id": "m1-2-1", "name": "安装", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "安装"], "_dir_files": [{"name": "01_Python介绍与安装.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/安装/01_Python介绍与安装.pdf"}, {"name": "安装.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/安装/安装.html"}, {"name": "安装.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/安装/安装.pdf"}, {"name": "安装.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/安装/安装.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\安装"}, {"id": "m1-2-10", "name": "异常处理", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "异常处理"], "_dir_files": [{"name": "09_Python异常处理.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/异常处理/09_Python异常处理.pdf"}, {"name": "异常处理.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/异常处理/异常处理.html"}, {"name": "异常处理.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/异常处理/异常处理.pdf"}, {"name": "异常处理.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/异常处理/异常处理.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\异常处理"}, {"id": "m1-2-11", "name": "内置函数", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "内置函数"], "_dir_files": [{"name": "10_Python内置函数.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/内置函数/10_Python内置函数.pdf"}, {"name": "内置函数.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/内置函数/内置函数.html"}, {"name": "内置函数.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/内置函数/内置函数.pdf"}, {"name": "内置函数.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/内置函数/内置函数.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\内置函数"}, {"id": "m1-2-12", "name": "多线程", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "多线程"], "_dir_files": [{"name": "11_Python多线程.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/多线程/11_Python多线程.pdf"}, {"name": "多线程.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/多线程/多线程.html"}, {"name": "多线程.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/多线程/多线程.pdf"}, {"name": "多线程.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/多线程/多线程.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\多线程"}, {"id": "m1-2-2", "name": "基本语法", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "基本语法"], "_dir_files": [{"name": "02_Python基础语法.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/基本语法/02_Python基础语法.pdf"}, {"name": "基本语法.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/基本语法/基本语法.html"}, {"name": "基本语法.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/基本语法/基本语法.pdf"}, {"name": "基本语法.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/基本语法/基本语法.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\基本语法"}, {"id": "m1-2-3", "name": "数据类型", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "数据类型"], "_dir_files": [{"name": "数据类型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/数据类型/数据类型.html"}, {"name": "数据类型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/数据类型/数据类型.pdf"}, {"name": "数据类型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/数据类型/数据类型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\数据类型"}, {"id": "m1-2-4", "name": "条件语句", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "条件语句"], "_dir_files": [{"name": "03_Python条件语句.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/条件语句/03_Python条件语句.pdf"}, {"name": "条件语句.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/条件语句/条件语句.html"}, {"name": "条件语句.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/条件语句/条件语句.pdf"}, {"name": "条件语句.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/条件语句/条件语句.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\条件语句"}, {"id": "m1-2-5", "name": "循环语句", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "循环语句"], "_dir_files": [{"name": "04_Python循环语句.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/循环语句/04_Python循环语句.pdf"}, {"name": "循环语句.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/循环语句/循环语句.html"}, {"name": "循环语句.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/循环语句/循环语句.pdf"}, {"name": "循环语句.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/循环语句/循环语句.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\循环语句"}, {"id": "m1-2-6", "name": "函数和模块", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "函数和模块"], "_dir_files": [{"name": "05_Python函数和模块.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/函数和模块/05_Python函数和模块.pdf"}, {"name": "函数和模块.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/函数和模块/函数和模块.html"}, {"name": "函数和模块.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/函数和模块/函数和模块.pdf"}, {"name": "函数和模块.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/函数和模块/函数和模块.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\函数和模块"}, {"id": "m1-2-7", "name": "容器类型", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "容器类型"], "_dir_files": [{"name": "06_Python容器类型与相关操作.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/容器类型/06_Python容器类型与相关操作.pdf"}, {"name": "容器类型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/容器类型/容器类型.html"}, {"name": "容器类型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/容器类型/容器类型.pdf"}, {"name": "容器类型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/容器类型/容器类型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\容器类型"}, {"id": "m1-2-8", "name": "类与对象", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "类与对象"], "_dir_files": [{"name": "07_Python中的类和对象.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/类与对象/07_Python中的类和对象.pdf"}, {"name": "类与对象.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/类与对象/类与对象.html"}, {"name": "类与对象.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/类与对象/类与对象.pdf"}, {"name": "类与对象.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/类与对象/类与对象.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\类与对象"}, {"id": "m1-2-9", "name": "文件读写", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "Python语法", "文件读写"], "_dir_files": [{"name": "08_Python文件操作.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/文件读写/08_Python文件操作.pdf"}, {"name": "文件读写.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/文件读写/文件读写.html"}, {"name": "文件读写.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/文件读写/文件读写.pdf"}, {"name": "文件读写.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/Python语法/文件读写/文件读写.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\Python语法\\文件读写"}, {"id": "m1-3-1", "name": "ndarray创建", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy", "ndarray创建"], "_dir_files": [{"name": "ndarray创建.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/ndarray创建/ndarray创建.html"}, {"name": "ndarray创建.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/ndarray创建/ndarray创建.pdf"}, {"name": "ndarray创建.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/ndarray创建/ndarray创建.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy\\ndarray创建"}, {"id": "m1-3-2", "name": "数组属性", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy", "数组属性"], "_dir_files": [{"name": "数组属性.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/数组属性/数组属性.html"}, {"name": "数组属性.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/数组属性/数组属性.pdf"}, {"name": "数组属性.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/数组属性/数组属性.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy\\数组属性"}, {"id": "m1-3-3", "name": "索引与切片", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy", "索引与切片"], "_dir_files": [{"name": "索引与切片.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/索引与切片/索引与切片.html"}, {"name": "索引与切片.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/索引与切片/索引与切片.pdf"}, {"name": "索引与切片.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/索引与切片/索引与切片.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy\\索引与切片"}, {"id": "m1-3-4", "name": "向量化运算", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy", "向量化运算"], "_dir_files": [{"name": "向量化运算.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/向量化运算/向量化运算.html"}, {"name": "向量化运算.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/向量化运算/向量化运算.pdf"}, {"name": "向量化运算.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/向量化运算/向量化运算.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy\\向量化运算"}, {"id": "m1-3-5", "name": "广播机制", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy", "广播机制"], "_dir_files": [{"name": "广播机制.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/广播机制/广播机制.html"}, {"name": "广播机制.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/广播机制/广播机制.pdf"}, {"name": "广播机制.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/广播机制/广播机制.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy\\广播机制"}, {"id": "m1-3-6", "name": "数组变换", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy", "数组变换"], "_dir_files": [{"name": "数组变换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/数组变换/数组变换.html"}, {"name": "数组变换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/数组变换/数组变换.pdf"}, {"name": "数组变换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/数组变换/数组变换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy\\数组变换"}, {"id": "m1-3-7", "name": "随机数生成", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "NumPy", "随机数生成"], "_dir_files": [{"name": "随机数生成.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/随机数生成/随机数生成.html"}, {"name": "随机数生成.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/随机数生成/随机数生成.pdf"}, {"name": "随机数生成.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/NumPy/随机数生成/随机数生成.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\NumPy\\随机数生成"}, {"id": "m1-4-1", "name": "图像读写", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "OpenCV基础", "图像读写"], "_dir_files": [{"name": "图像读写.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/图像读写/图像读写.html"}, {"name": "图像读写.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/图像读写/图像读写.pdf"}, {"name": "图像读写.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/图像读写/图像读写.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\OpenCV基础\\图像读写"}, {"id": "m1-4-2", "name": "像素操作", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "OpenCV基础", "像素操作"], "_dir_files": [{"name": "像素操作.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/像素操作/像素操作.html"}, {"name": "像素操作.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/像素操作/像素操作.pdf"}, {"name": "像素操作.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/像素操作/像素操作.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\OpenCV基础\\像素操作"}, {"id": "m1-4-3", "name": "颜色空间转换", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "OpenCV基础", "颜色空间转换"], "_dir_files": [{"name": "颜色空间转换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/颜色空间转换/颜色空间转换.html"}, {"name": "颜色空间转换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/颜色空间转换/颜色空间转换.pdf"}, {"name": "颜色空间转换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/颜色空间转换/颜色空间转换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\OpenCV基础\\颜色空间转换"}, {"id": "m1-4-4", "name": "视频读取", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "OpenCV基础", "视频读取"], "_dir_files": [{"name": "视频读取.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/视频读取/视频读取.html"}, {"name": "视频读取.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/视频读取/视频读取.pdf"}, {"name": "视频读取.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/视频读取/视频读取.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\OpenCV基础\\视频读取"}, {"id": "m1-4-5", "name": "图像绘制", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "OpenCV基础", "图像绘制"], "_dir_files": [{"name": "图像绘制.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/图像绘制/图像绘制.html"}, {"name": "图像绘制.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/图像绘制/图像绘制.pdf"}, {"name": "图像绘制.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/OpenCV基础/图像绘制/图像绘制.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\OpenCV基础\\图像绘制"}, {"id": "m1-5-1", "name": "张量操作", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "张量操作"], "_dir_files": [{"name": "张量操作.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/张量操作/张量操作.html"}, {"name": "张量操作.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/张量操作/张量操作.pdf"}, {"name": "张量操作.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/张量操作/张量操作.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\张量操作"}, {"id": "m1-5-2", "name": "自动求导", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "自动求导"], "_dir_files": [{"name": "自动求导.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/自动求导/自动求导.html"}, {"name": "自动求导.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/自动求导/自动求导.pdf"}, {"name": "自动求导.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/自动求导/自动求导.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\自动求导"}, {"id": "m1-5-3", "name": "数据集与DataLoader", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "数据集与DataLoader"], "_dir_files": [{"name": "数据集与DataLoader.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/数据集与DataLoader/数据集与DataLoader.html"}, {"name": "数据集与DataLoader.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/数据集与DataLoader/数据集与DataLoader.pdf"}, {"name": "数据集与DataLoader.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/数据集与DataLoader/数据集与DataLoader.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\数据集与DataLoader"}, {"id": "m1-5-4", "name": "模型定义", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "模型定义"], "_dir_files": [{"name": "模型定义.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/模型定义/模型定义.html"}, {"name": "模型定义.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/模型定义/模型定义.pdf"}, {"name": "模型定义.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/模型定义/模型定义.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\模型定义"}, {"id": "m1-5-5", "name": "训练循环", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "训练循环"], "_dir_files": [{"name": "训练循环.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/训练循环/训练循环.html"}, {"name": "训练循环.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/训练循环/训练循环.pdf"}, {"name": "训练循环.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/训练循环/训练循环.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\训练循环"}, {"id": "m1-5-6", "name": "优化器与损失函数", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "优化器与损失函数"], "_dir_files": [{"name": "优化器与损失函数.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/优化器与损失函数/优化器与损失函数.html"}, {"name": "优化器与损失函数.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/优化器与损失函数/优化器与损失函数.pdf"}, {"name": "优化器与损失函数.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/优化器与损失函数/优化器与损失函数.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\优化器与损失函数"}, {"id": "m1-5-7", "name": "模型保存与加载", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "模型保存与加载"], "_dir_files": [{"name": "模型保存与加载.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/模型保存与加载/模型保存与加载.html"}, {"name": "模型保存与加载.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/模型保存与加载/模型保存与加载.pdf"}, {"name": "模型保存与加载.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/模型保存与加载/模型保存与加载.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\模型保存与加载"}, {"id": "m1-5-8", "name": "GPU使用", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "开发工具", "PyTorch基础", "GPU使用"], "_dir_files": [{"name": "GPU使用.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/GPU使用/GPU使用.html"}, {"name": "GPU使用.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/GPU使用/GPU使用.pdf"}, {"name": "GPU使用.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/开发工具/PyTorch基础/GPU使用/GPU使用.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\开发工具\\PyTorch基础\\GPU使用"}, {"id": "m2-1-1", "name": "像素矩阵", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "数字图像表示", "像素矩阵"], "_dir_files": [{"name": "像素矩阵.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/像素矩阵/像素矩阵.html"}, {"name": "像素矩阵.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/像素矩阵/像素矩阵.pdf"}, {"name": "像素矩阵.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/像素矩阵/像素矩阵.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\数字图像表示\\像素矩阵"}, {"id": "m2-1-2", "name": "灰度图像", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "数字图像表示", "灰度图像"], "_dir_files": [{"name": "灰度图像.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/灰度图像/灰度图像.html"}, {"name": "灰度图像.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/灰度图像/灰度图像.pdf"}, {"name": "灰度图像.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/灰度图像/灰度图像.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\数字图像表示\\灰度图像"}, {"id": "m2-1-3", "name": "彩色图像", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "数字图像表示", "彩色图像"], "_dir_files": [{"name": "彩色图像.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/彩色图像/彩色图像.html"}, {"name": "彩色图像.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/彩色图像/彩色图像.pdf"}, {"name": "彩色图像.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/彩色图像/彩色图像.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\数字图像表示\\彩色图像"}, {"id": "m2-1-4", "name": "通道与维度", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "数字图像表示", "通道与维度"], "_dir_files": [{"name": "通道与维度.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/通道与维度/通道与维度.html"}, {"name": "通道与维度.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/通道与维度/通道与维度.pdf"}, {"name": "通道与维度.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/数字图像表示/通道与维度/通道与维度.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\数字图像表示\\通道与维度"}, {"id": "m2-2-1", "name": "针孔相机模型", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "成像模型", "针孔相机模型"], "_dir_files": [{"name": "针孔相机模型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/针孔相机模型/针孔相机模型.html"}, {"name": "针孔相机模型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/针孔相机模型/针孔相机模型.pdf"}, {"name": "针孔相机模型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/针孔相机模型/针孔相机模型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\成像模型\\针孔相机模型"}, {"id": "m2-2-2", "name": "透镜成像", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "成像模型", "透镜成像"], "_dir_files": [{"name": "透镜成像.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/透镜成像/透镜成像.html"}, {"name": "透镜成像.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/透镜成像/透镜成像.pdf"}, {"name": "透镜成像.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/透镜成像/透镜成像.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\成像模型\\透镜成像"}, {"id": "m2-2-3", "name": "相机标定", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "成像模型", "相机标定"], "_dir_files": [{"name": "相机标定.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/相机标定/相机标定.html"}, {"name": "相机标定.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/相机标定/相机标定.pdf"}, {"name": "相机标定.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/相机标定/相机标定.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\成像模型\\相机标定"}, {"id": "m2-2-4", "name": "投影变换", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "成像模型", "投影变换"], "_dir_files": [{"name": "投影变换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/投影变换/投影变换.html"}, {"name": "投影变换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/投影变换/投影变换.pdf"}, {"name": "投影变换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/成像模型/投影变换/投影变换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\成像模型\\投影变换"}, {"id": "m2-3-1", "name": "RGB色彩空间", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "颜色空间", "RGB色彩空间"], "_dir_files": [{"name": "RGB色彩空间.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/RGB色彩空间/RGB色彩空间.html"}, {"name": "RGB色彩空间.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/RGB色彩空间/RGB色彩空间.pdf"}, {"name": "RGB色彩空间.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/RGB色彩空间/RGB色彩空间.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\颜色空间\\RGB色彩空间"}, {"id": "m2-3-2", "name": "灰度化", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "颜色空间", "灰度化"], "_dir_files": [{"name": "灰度化.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/灰度化/灰度化.html"}, {"name": "灰度化.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/灰度化/灰度化.pdf"}, {"name": "灰度化.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/灰度化/灰度化.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\颜色空间\\灰度化"}, {"id": "m2-3-3", "name": "色彩空间转换", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "颜色空间", "色彩空间转换"], "_dir_files": [{"name": "色彩空间转换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/色彩空间转换/色彩空间转换.html"}, {"name": "色彩空间转换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/色彩空间转换/色彩空间转换.pdf"}, {"name": "色彩空间转换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/色彩空间转换/色彩空间转换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\颜色空间\\色彩空间转换"}, {"id": "m2-3-4", "name": "像素邻域", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "颜色空间", "像素邻域"], "_dir_files": [{"name": "像素邻域.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/像素邻域/像素邻域.html"}, {"name": "像素邻域.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/像素邻域/像素邻域.pdf"}, {"name": "像素邻域.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/颜色空间/像素邻域/像素邻域.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\颜色空间\\像素邻域"}, {"id": "m2-4-1", "name": "空间采样", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "采样与量化", "空间采样"], "_dir_files": [{"name": "空间采样.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/空间采样/空间采样.html"}, {"name": "空间采样.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/空间采样/空间采样.pdf"}, {"name": "空间采样.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/空间采样/空间采样.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\采样与量化\\空间采样"}, {"id": "m2-4-2", "name": "灰度量化", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "采样与量化", "灰度量化"], "_dir_files": [{"name": "灰度量化.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/灰度量化/灰度量化.html"}, {"name": "灰度量化.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/灰度量化/灰度量化.pdf"}, {"name": "灰度量化.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/灰度量化/灰度量化.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\采样与量化\\灰度量化"}, {"id": "m2-4-3", "name": "分辨率", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "采样与量化", "分辨率"], "_dir_files": [{"name": "分辨率.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/分辨率/分辨率.html"}, {"name": "分辨率.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/分辨率/分辨率.pdf"}, {"name": "分辨率.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/分辨率/分辨率.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\采样与量化\\分辨率"}, {"id": "m2-4-4", "name": "锯齿与混叠", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "采样与量化", "锯齿与混叠"], "_dir_files": [{"name": "锯齿与混叠.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/锯齿与混叠/锯齿与混叠.html"}, {"name": "锯齿与混叠.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/锯齿与混叠/锯齿与混叠.pdf"}, {"name": "锯齿与混叠.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/采样与量化/锯齿与混叠/锯齿与混叠.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\采样与量化\\锯齿与混叠"}, {"id": "m2-5-1", "name": "图像文件结构", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "图像文件结构"], "_dir_files": [{"name": "图像文件结构.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像文件结构/图像文件结构.html"}, {"name": "图像文件结构.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像文件结构/图像文件结构.pdf"}, {"name": "图像文件结构.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像文件结构/图像文件结构.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\图像文件结构"}, {"id": "m2-5-2", "name": "压缩原理", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "压缩原理"], "_dir_files": [{"name": "压缩原理.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/压缩原理/压缩原理.html"}, {"name": "压缩原理.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/压缩原理/压缩原理.pdf"}, {"name": "压缩原理.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/压缩原理/压缩原理.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\压缩原理"}, {"id": "m2-5-3", "name": "常见格式", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "常见格式"], "_dir_files": [{"name": "常见格式.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/常见格式/常见格式.html"}, {"name": "常见格式.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/常见格式/常见格式.pdf"}, {"name": "常见格式.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/常见格式/常见格式.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\常见格式"}, {"id": "m2-5-4", "name": "关键属性", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "关键属性"], "_dir_files": [{"name": "关键属性.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/关键属性/关键属性.html"}, {"name": "关键属性.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/关键属性/关键属性.pdf"}, {"name": "关键属性.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/关键属性/关键属性.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\关键属性"}, {"id": "m2-5-5", "name": "元数据", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "元数据"], "_dir_files": [{"name": "元数据.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/元数据/元数据.html"}, {"name": "元数据.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/元数据/元数据.pdf"}, {"name": "元数据.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/元数据/元数据.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\元数据"}, {"id": "m2-5-6", "name": "读写编程", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "读写编程"], "_dir_files": [{"name": "读写编程.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/读写编程/读写编程.html"}, {"name": "读写编程.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/读写编程/读写编程.pdf"}, {"name": "读写编程.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/读写编程/读写编程.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\读写编程"}, {"id": "m2-5-7", "name": "格式选型", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "格式选型"], "_dir_files": [{"name": "格式选型.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/格式选型/格式选型.html"}, {"name": "格式选型.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/格式选型/格式选型.pdf"}, {"name": "格式选型.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/格式选型/格式选型.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\格式选型"}, {"id": "m2-5-8", "name": "图像处理关联", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像基础", "图像文件格式", "图像处理关联"], "_dir_files": [{"name": "图像处理关联.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像处理关联/图像处理关联.html"}, {"name": "图像处理关联.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像处理关联/图像处理关联.pdf"}, {"name": "图像处理关联.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像基础/图像文件格式/图像处理关联/图像处理关联.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像基础\\图像文件格式\\图像处理关联"}, {"id": "m3-1-1", "name": "直方图计算", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "直方图", "直方图计算"], "_dir_files": [{"name": "直方图计算.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图计算/直方图计算.html"}, {"name": "直方图计算.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图计算/直方图计算.pdf"}, {"name": "直方图计算.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图计算/直方图计算.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\直方图\\直方图计算"}, {"id": "m3-1-2", "name": "直方图均衡", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "直方图", "直方图均衡"], "_dir_files": [{"name": "直方图均衡.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图均衡/直方图均衡.html"}, {"name": "直方图均衡.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图均衡/直方图均衡.pdf"}, {"name": "直方图均衡.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图均衡/直方图均衡.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\直方图\\直方图均衡"}, {"id": "m3-1-3", "name": "直方图匹配", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "直方图", "直方图匹配"], "_dir_files": [{"name": "直方图匹配.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图匹配/直方图匹配.html"}, {"name": "直方图匹配.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图匹配/直方图匹配.pdf"}, {"name": "直方图匹配.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/直方图/直方图匹配/直方图匹配.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\直方图\\直方图匹配"}, {"id": "m3-2-1", "name": "灰度变换", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "灰度变换"], "_dir_files": [{"name": "灰度变换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/灰度变换/灰度变换.html"}, {"name": "灰度变换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/灰度变换/灰度变换.pdf"}, {"name": "灰度变换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/灰度变换/灰度变换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\灰度变换"}, {"id": "m3-2-2", "name": "直方图均衡化", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "直方图均衡化"], "_dir_files": [{"name": "直方图均衡化.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/直方图均衡化/直方图均衡化.html"}, {"name": "直方图均衡化.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/直方图均衡化/直方图均衡化.pdf"}, {"name": "直方图均衡化.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/直方图均衡化/直方图均衡化.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\直方图均衡化"}, {"id": "m3-2-3", "name": "对比度拉伸", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "对比度拉伸"], "_dir_files": [{"name": "对比度拉伸.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/对比度拉伸/对比度拉伸.html"}, {"name": "对比度拉伸.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/对比度拉伸/对比度拉伸.pdf"}, {"name": "对比度拉伸.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/对比度拉伸/对比度拉伸.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\对比度拉伸"}, {"id": "m3-2-4", "name": "伽马校正", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "伽马校正"], "_dir_files": [{"name": "伽马校正.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/伽马校正/伽马校正.html"}, {"name": "伽马校正.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/伽马校正/伽马校正.pdf"}, {"name": "伽马校正.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/伽马校正/伽马校正.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\伽马校正"}, {"id": "m3-2-5", "name": "色彩增强", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "色彩增强"], "_dir_files": [{"name": "色彩增强.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/色彩增强/色彩增强.html"}, {"name": "色彩增强.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/色彩增强/色彩增强.pdf"}, {"name": "色彩增强.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/色彩增强/色彩增强.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\色彩增强"}, {"id": "m3-2-6", "name": "锐化", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "锐化"], "_dir_files": [{"name": "锐化.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/锐化/锐化.html"}, {"name": "锐化.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/锐化/锐化.pdf"}, {"name": "锐化.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/锐化/锐化.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\锐化"}, {"id": "m3-2-7", "name": "去雾", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "去雾"], "_dir_files": [{"name": "去雾.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/去雾/去雾.html"}, {"name": "去雾.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/去雾/去雾.pdf"}, {"name": "去雾.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/去雾/去雾.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\去雾"}, {"id": "m3-2-8", "name": "CLAHE", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像增强", "CLAHE"], "_dir_files": [{"name": "CLAHE.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/CLAHE/CLAHE.html"}, {"name": "CLAHE.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/CLAHE/CLAHE.pdf"}, {"name": "CLAHE.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像增强/CLAHE/CLAHE.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像增强\\CLAHE"}, {"id": "m3-3-1", "name": "空间平滑/锐化", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像滤波", "空间平滑/锐化"], "_dir_files": [], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像滤波\\空间平滑/锐化"}, {"id": "m3-3-2", "name": "中值滤波", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像滤波", "中值滤波"], "_dir_files": [{"name": "中值滤波.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/中值滤波/中值滤波.html"}, {"name": "中值滤波.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/中值滤波/中值滤波.pdf"}, {"name": "中值滤波.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/中值滤波/中值滤波.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像滤波\\中值滤波"}, {"id": "m3-3-3", "name": "高斯滤波", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像滤波", "高斯滤波"], "_dir_files": [{"name": "高斯滤波.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/高斯滤波/高斯滤波.html"}, {"name": "高斯滤波.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/高斯滤波/高斯滤波.pdf"}, {"name": "高斯滤波.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/高斯滤波/高斯滤波.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像滤波\\高斯滤波"}, {"id": "m3-3-4", "name": "均值滤波", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像滤波", "均值滤波"], "_dir_files": [{"name": "均值滤波.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/均值滤波/均值滤波.html"}, {"name": "均值滤波.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/均值滤波/均值滤波.pdf"}, {"name": "均值滤波.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/图像滤波/均值滤波/均值滤波.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像滤波\\均值滤波"}, {"id": "m3-3-5", "name": "频域低通/高通基础", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "图像滤波", "频域低通/高通基础"], "_dir_files": [], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\图像滤波\\频域低通/高通基础"}, {"id": "m3-3-6", "name": "图像金字塔", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征金字塔", "图像金字塔"], "_dir_files": [{"name": "图像金字塔.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/图像金字塔/图像金字塔.html"}, {"name": "图像金字塔.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/图像金字塔/图像金字塔.pdf"}, {"name": "图像金字塔.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/图像金字塔/图像金字塔.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征金字塔\\图像金字塔"}, {"id": "m3-4-1", "name": "平移", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "几何变换", "平移"], "_dir_files": [{"name": "平移.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/平移/平移.html"}, {"name": "平移.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/平移/平移.pdf"}, {"name": "平移.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/平移/平移.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\几何变换\\平移"}, {"id": "m3-4-2", "name": "旋转", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "几何变换", "旋转"], "_dir_files": [{"name": "旋转.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/旋转/旋转.html"}, {"name": "旋转.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/旋转/旋转.pdf"}, {"name": "旋转.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/旋转/旋转.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\几何变换\\旋转"}, {"id": "m3-4-3", "name": "缩放", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "几何变换", "缩放"], "_dir_files": [{"name": "缩放.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/缩放/缩放.html"}, {"name": "缩放.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/缩放/缩放.pdf"}, {"name": "缩放.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/缩放/缩放.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\几何变换\\缩放"}, {"id": "m3-4-4", "name": "仿射变换", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "几何变换", "仿射变换"], "_dir_files": [{"name": "仿射变换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/仿射变换/仿射变换.html"}, {"name": "仿射变换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/仿射变换/仿射变换.pdf"}, {"name": "仿射变换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/仿射变换/仿射变换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\几何变换\\仿射变换"}, {"id": "m3-4-5", "name": "透视变换", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "几何变换", "透视变换"], "_dir_files": [{"name": "透视变换.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/透视变换/透视变换.html"}, {"name": "透视变换.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/透视变换/透视变换.pdf"}, {"name": "透视变换.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/几何变换/透视变换/透视变换.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\几何变换\\透视变换"}, {"id": "m3-4-6", "name": "插值方法(最近邻/双线性)", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "几何变换", "插值方法(最近邻/双线性)"], "_dir_files": [], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\几何变换\\插值方法(最近邻/双线性)"}, {"id": "m3-5-1", "name": "梯度算子", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "边缘检测", "梯度算子"], "_dir_files": [{"name": "梯度算子.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/梯度算子/梯度算子.html"}, {"name": "梯度算子.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/梯度算子/梯度算子.pdf"}, {"name": "梯度算子.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/梯度算子/梯度算子.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\边缘检测\\梯度算子"}, {"id": "m3-5-2", "name": "Sobel算子", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "边缘检测", "Sobel算子"], "_dir_files": [{"name": "Sobel算子.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Sobel算子/Sobel算子.html"}, {"name": "Sobel算子.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Sobel算子/Sobel算子.pdf"}, {"name": "Sobel算子.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Sobel算子/Sobel算子.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\边缘检测\\Sobel算子"}, {"id": "m3-5-3", "name": "Prewitt算子", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "边缘检测", "Prewitt算子"], "_dir_files": [{"name": "Prewitt算子.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Prewitt算子/Prewitt算子.html"}, {"name": "Prewitt算子.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Prewitt算子/Prewitt算子.pdf"}, {"name": "Prewitt算子.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Prewitt算子/Prewitt算子.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\边缘检测\\Prewitt算子"}, {"id": "m3-5-4", "name": "Laplacian 算子", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "边缘检测", "Laplacian 算子"], "_dir_files": [{"name": "Laplacian 算子.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Laplacian 算子/Laplacian 算子.html"}, {"name": "Laplacian 算子.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Laplacian 算子/Laplacian 算子.pdf"}, {"name": "Laplacian 算子.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Laplacian 算子/Laplacian 算子.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\边缘检测\\Laplacian 算子"}, {"id": "m3-5-5", "name": "Canny 算法", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "边缘检测", "Canny 算法"], "_dir_files": [{"name": "Canny 算法.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Canny 算法/Canny 算法.html"}, {"name": "Canny 算法.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Canny 算法/Canny 算法.pdf"}, {"name": "Canny 算法.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/Canny 算法/Canny 算法.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\边缘检测\\Canny 算法"}, {"id": "m3-5-6", "name": "边缘连接", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "边缘检测", "边缘连接"], "_dir_files": [{"name": "边缘连接.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/边缘连接/边缘连接.html"}, {"name": "边缘连接.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/边缘连接/边缘连接.pdf"}, {"name": "边缘连接.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/边缘检测/边缘连接/边缘连接.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\边缘检测\\边缘连接"}, {"id": "m3-6-1", "name": "腐蚀", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "形态学", "腐蚀"], "_dir_files": [{"name": "腐蚀.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/腐蚀/腐蚀.html"}, {"name": "腐蚀.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/腐蚀/腐蚀.pdf"}, {"name": "腐蚀.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/腐蚀/腐蚀.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\形态学\\腐蚀"}, {"id": "m3-6-2", "name": "膨胀", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "形态学", "膨胀"], "_dir_files": [{"name": "膨胀.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/膨胀/膨胀.html"}, {"name": "膨胀.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/膨胀/膨胀.pdf"}, {"name": "膨胀.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/膨胀/膨胀.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\形态学\\膨胀"}, {"id": "m3-6-3", "name": "开运算", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "形态学", "开运算"], "_dir_files": [{"name": "开运算.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/开运算/开运算.html"}, {"name": "开运算.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/开运算/开运算.pdf"}, {"name": "开运算.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/开运算/开运算.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\形态学\\开运算"}, {"id": "m3-6-4", "name": "闭运算", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "形态学", "闭运算"], "_dir_files": [{"name": "闭运算.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/闭运算/闭运算.html"}, {"name": "闭运算.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/闭运算/闭运算.pdf"}, {"name": "闭运算.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/闭运算/闭运算.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\形态学\\闭运算"}, {"id": "m3-6-5", "name": "顶帽与黑帽", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "形态学", "顶帽与黑帽"], "_dir_files": [{"name": "顶帽与黑帽.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/顶帽与黑帽/顶帽与黑帽.html"}, {"name": "顶帽与黑帽.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/顶帽与黑帽/顶帽与黑帽.pdf"}, {"name": "顶帽与黑帽.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/顶帽与黑帽/顶帽与黑帽.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\形态学\\顶帽与黑帽"}, {"id": "m3-6-6", "name": "骨架提取", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "图像处理", "形态学", "骨架提取"], "_dir_files": [{"name": "骨架提取.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/骨架提取/骨架提取.html"}, {"name": "骨架提取.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/骨架提取/骨架提取.pdf"}, {"name": "骨架提取.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/图像处理/形态学/骨架提取/骨架提取.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\图像处理\\形态学\\骨架提取"}, {"id": "m4-2-1", "name": "Harris角点", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "角点检测", "Harris角点"], "_dir_files": [{"name": "Harris角点.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/Harris角点/Harris角点.html"}, {"name": "Harris角点.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/Harris角点/Harris角点.pdf"}, {"name": "Harris角点.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/Harris角点/Harris角点.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\角点检测\\Harris角点"}, {"id": "m4-2-2", "name": "Shi-Tomasi", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "角点检测", "Shi-Tomasi"], "_dir_files": [{"name": "Shi-Tomasi.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/Shi-Tomasi/Shi-Tomasi.html"}, {"name": "Shi-Tomasi.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/Shi-Tomasi/Shi-Tomasi.pdf"}, {"name": "Shi-Tomasi.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/Shi-Tomasi/Shi-Tomasi.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\角点检测\\Shi-Tomasi"}, {"id": "m4-2-3", "name": "FAST角点", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "角点检测", "FAST角点"], "_dir_files": [{"name": "FAST角点.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/FAST角点/FAST角点.html"}, {"name": "FAST角点.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/FAST角点/FAST角点.pdf"}, {"name": "FAST角点.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/FAST角点/FAST角点.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\角点检测\\FAST角点"}, {"id": "m4-2-4", "name": "角点响应", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "角点检测", "角点响应"], "_dir_files": [{"name": "角点响应.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/角点响应/角点响应.html"}, {"name": "角点响应.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/角点响应/角点响应.pdf"}, {"name": "角点响应.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/角点检测/角点响应/角点响应.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\角点检测\\角点响应"}, {"id": "m4-5-1", "name": "SIFT", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "尺度不变特征HOG", "SIFT"], "_dir_files": [{"name": "SIFT.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/SIFT/SIFT.html"}, {"name": "SIFT.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/SIFT/SIFT.pdf"}, {"name": "SIFT.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/SIFT/SIFT.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\尺度不变特征HOG\\SIFT"}, {"id": "m4-5-2", "name": "SURF", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "尺度不变特征HOG", "SURF"], "_dir_files": [{"name": "SURF.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/SURF/SURF.html"}, {"name": "SURF.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/SURF/SURF.pdf"}, {"name": "SURF.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/SURF/SURF.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\尺度不变特征HOG\\SURF"}, {"id": "m4-5-3", "name": "ORB", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "尺度不变特征HOG", "ORB"], "_dir_files": [{"name": "ORB.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/ORB/ORB.html"}, {"name": "ORB.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/ORB/ORB.pdf"}, {"name": "ORB.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/ORB/ORB.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\尺度不变特征HOG\\ORB"}, {"id": "m4-5-4", "name": "尺度空间", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "尺度不变特征HOG", "尺度空间"], "_dir_files": [{"name": "尺度空间.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/尺度空间/尺度空间.html"}, {"name": "尺度空间.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/尺度空间/尺度空间.pdf"}, {"name": "尺度空间.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/尺度不变特征HOG/尺度空间/尺度空间.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\尺度不变特征HOG\\尺度空间"}, {"id": "m4-6-1", "name": "暴力匹配", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征匹配", "暴力匹配"], "_dir_files": [{"name": "暴力匹配.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/暴力匹配/暴力匹配.html"}, {"name": "暴力匹配.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/暴力匹配/暴力匹配.pdf"}, {"name": "暴力匹配.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/暴力匹配/暴力匹配.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征匹配\\暴力匹配"}, {"id": "m4-6-2", "name": "FLANN匹配", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征匹配", "FLANN匹配"], "_dir_files": [{"name": "FLANN匹配.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/FLANN匹配/FLANN匹配.html"}, {"name": "FLANN匹配.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/FLANN匹配/FLANN匹配.pdf"}, {"name": "FLANN匹配.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/FLANN匹配/FLANN匹配.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征匹配\\FLANN匹配"}, {"id": "m4-6-3", "name": "RANSAC", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征匹配", "RANSAC"], "_dir_files": [{"name": "RANSAC.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/RANSAC/RANSAC.html"}, {"name": "RANSAC.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/RANSAC/RANSAC.pdf"}, {"name": "RANSAC.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/RANSAC/RANSAC.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征匹配\\RANSAC"}, {"id": "m4-6-4", "name": "匹配筛选", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征匹配", "匹配筛选"], "_dir_files": [{"name": "匹配筛选.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/匹配筛选/匹配筛选.html"}, {"name": "匹配筛选.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/匹配筛选/匹配筛选.pdf"}, {"name": "匹配筛选.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征匹配/匹配筛选/匹配筛选.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征匹配\\匹配筛选"}, {"id": "m4-7-1", "name": "高斯金字塔", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征金字塔", "高斯金字塔"], "_dir_files": [{"name": "高斯金字塔.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/高斯金字塔/高斯金字塔.html"}, {"name": "高斯金字塔.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/高斯金字塔/高斯金字塔.pdf"}, {"name": "高斯金字塔.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/高斯金字塔/高斯金字塔.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征金字塔\\高斯金字塔"}, {"id": "m4-7-2", "name": "拉普拉斯金字塔", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征金字塔", "拉普拉斯金字塔"], "_dir_files": [{"name": "拉普拉斯金字塔.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/拉普拉斯金字塔/拉普拉斯金字塔.html"}, {"name": "拉普拉斯金字塔.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/拉普拉斯金字塔/拉普拉斯金字塔.pdf"}, {"name": "拉普拉斯金字塔.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/拉普拉斯金字塔/拉普拉斯金字塔.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征金字塔\\拉普拉斯金字塔"}, {"id": "m4-7-3", "name": "多尺度特征", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "特征与表达", "特征金字塔", "多尺度特征"], "_dir_files": [{"name": "多尺度特征.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/多尺度特征/多尺度特征.html"}, {"name": "多尺度特征.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/多尺度特征/多尺度特征.pdf"}, {"name": "多尺度特征.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/特征与表达/特征金字塔/多尺度特征/多尺度特征.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\特征与表达\\特征金字塔\\多尺度特征"}, {"id": "m5-1-1", "name": "卷积层", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "深度模型", "卷积神经网络CNN", "卷积层"], "_dir_files": [{"name": "卷积层.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/卷积层/卷积层.html"}, {"name": "卷积层.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/卷积层/卷积层.pdf"}, {"name": "卷积层.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/卷积层/卷积层.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\卷积神经网络CNN\\卷积层"}, {"id": "m5-1-2", "name": "池化层", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "深度模型", "卷积神经网络CNN", "池化层"], "_dir_files": [{"name": "池化层.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/池化层/池化层.html"}, {"name": "池化层.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/池化层/池化层.pdf"}, {"name": "池化层.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/池化层/池化层.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\卷积神经网络CNN\\池化层"}, {"id": "m5-1-3", "name": "激活函数", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "深度模型", "卷积神经网络CNN", "激活函数"], "_dir_files": [{"name": "激活函数.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/激活函数/激活函数.html"}, {"name": "激活函数.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/激活函数/激活函数.pdf"}, {"name": "激活函数.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/激活函数/激活函数.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\卷积神经网络CNN\\激活函数"}, {"id": "m5-1-4", "name": "全连接层", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "深度模型", "卷积神经网络CNN", "全连接层"], "_dir_files": [{"name": "全连接层.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/全连接层/全连接层.html"}, {"name": "全连接层.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/全连接层/全连接层.pdf"}, {"name": "全连接层.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/全连接层/全连接层.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\卷积神经网络CNN\\全连接层"}, {"id": "m5-1-5", "name": "感受野", "category": 3, "symbolSize": 22, "_ancestor_names": ["计算机视觉基础", "深度模型", "卷积神经网络CNN", "感受野"], "_dir_files": [{"name": "感受野.html", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/感受野/感受野.html"}, {"name": "感受野.pdf", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/感受野/感受野.pdf"}, {"name": "感受野.txt", "url": "file:///F:/本科生教学2026/计算机视觉基础/2026计算机视觉基础/KNOW/计算机视觉基础/深度模型/卷积神经网络CNN/感受野/感受野.txt"}], "_virtual_dir_path": "F:\\本科生教学2026\\计算机视觉基础\\2026计算机视觉基础\\KNOW\\计算机视觉基础\\深度模型\\卷积神经网络CNN\\感受野"}];
+var LINKS = [{"source": "m0", "target": "m1", "relation": "包含"}, {"source": "m0", "target": "m2", "relation": "包含"}, {"source": "m0", "target": "m3", "relation": "包含"}, {"source": "m0", "target": "m4", "relation": "包含"}, {"source": "m0", "target": "m5", "relation": "包含"}, {"source": "m0", "target": "m6", "relation": "包含"}, {"source": "m0", "target": "m7", "relation": "包含"}, {"source": "m0", "target": "m8", "relation": "包含"}, {"source": "m0", "target": "m9", "relation": "包含"}, {"source": "m1", "target": "m1-1", "relation": "包含"}, {"source": "m1", "target": "m1-2", "relation": "包含"}, {"source": "m1", "target": "m1-3", "relation": "包含"}, {"source": "m1", "target": "m1-4", "relation": "包含"}, {"source": "m1", "target": "m1-5", "relation": "包含"}, {"source": "m1-1", "target": "m1-1-1", "relation": "包含"}, {"source": "m1-1", "target": "m1-1-2", "relation": "包含"}, {"source": "m1-1", "target": "m1-1-3", "relation": "包含"}, {"source": "m1-1", "target": "m1-1-4", "relation": "包含"}, {"source": "m1-1", "target": "m1-1-5", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-1", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-2", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-3", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-4", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-5", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-6", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-7", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-8", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-9", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-10", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-11", "relation": "包含"}, {"source": "m1-2", "target": "m1-2-12", "relation": "包含"}, {"source": "m1-3", "target": "m1-3-1", "relation": "包含"}, {"source": "m1-3", "target": "m1-3-2", "relation": "包含"}, {"source": "m1-3", "target": "m1-3-3", "relation": "包含"}, {"source": "m1-3", "target": "m1-3-4", "relation": "包含"}, {"source": "m1-3", "target": "m1-3-5", "relation": "包含"}, {"source": "m1-3", "target": "m1-3-6", "relation": "包含"}, {"source": "m1-3", "target": "m1-3-7", "relation": "包含"}, {"source": "m1-4", "target": "m1-4-1", "relation": "包含"}, {"source": "m1-4", "target": "m1-4-2", "relation": "包含"}, {"source": "m1-4", "target": "m1-4-3", "relation": "包含"}, {"source": "m1-4", "target": "m3-4", "relation": "包含"}, {"source": "m1-4", "target": "m3-3", "relation": "包含"}, {"source": "m1-4", "target": "m3-5", "relation": "包含"}, {"source": "m1-4", "target": "m1-4-4", "relation": "包含"}, {"source": "m1-4", "target": "m1-4-5", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-1", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-2", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-3", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-4", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-5", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-6", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-7", "relation": "包含"}, {"source": "m1-5", "target": "m1-5-8", "relation": "包含"}, {"source": "m2", "target": "m2-1", "relation": "包含"}, {"source": "m2", "target": "m2-2", "relation": "包含"}, {"source": "m2", "target": "m2-3", "relation": "包含"}, {"source": "m2", "target": "m2-4", "relation": "包含"}, {"source": "m2", "target": "m2-5", "relation": "包含"}, {"source": "m2-1", "target": "m2-1-1", "relation": "包含"}, {"source": "m2-1", "target": "m2-1-2", "relation": "包含"}, {"source": "m2-1", "target": "m2-1-3", "relation": "包含"}, {"source": "m2-1", "target": "m2-1-4", "relation": "包含"}, {"source": "m2-2", "target": "m2-2-1", "relation": "包含"}, {"source": "m2-2", "target": "m2-2-2", "relation": "包含"}, {"source": "m2-2", "target": "m2-2-3", "relation": "包含"}, {"source": "m2-2", "target": "m2-2-4", "relation": "包含"}, {"source": "m2-3", "target": "m2-3-1", "relation": "包含"}, {"source": "m2-3", "target": "m2-3-2", "relation": "包含"}, {"source": "m2-3", "target": "m2-3-3", "relation": "包含"}, {"source": "m2-3", "target": "m2-3-4", "relation": "包含"}, {"source": "m2-4", "target": "m2-4-1", "relation": "包含"}, {"source": "m2-4", "target": "m2-4-2", "relation": "包含"}, {"source": "m2-4", "target": "m2-4-3", "relation": "包含"}, {"source": "m2-4", "target": "m2-4-4", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-1", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-2", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-3", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-4", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-5", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-6", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-7", "relation": "包含"}, {"source": "m2-5", "target": "m2-5-8", "relation": "包含"}, {"source": "m3", "target": "m3-1", "relation": "包含"}, {"source": "m3", "target": "m3-2", "relation": "包含"}, {"source": "m3", "target": "m3-3", "relation": "包含"}, {"source": "m3", "target": "m3-4", "relation": "包含"}, {"source": "m3", "target": "m3-5", "relation": "包含"}, {"source": "m3", "target": "m3-6", "relation": "包含"}, {"source": "m3-1", "target": "m3-1-1", "relation": "包含"}, {"source": "m3-1", "target": "m3-1-2", "relation": "包含"}, {"source": "m3-1", "target": "m3-1-3", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-1", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-2", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-3", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-4", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-5", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-6", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-7", "relation": "包含"}, {"source": "m3-2", "target": "m3-2-8", "relation": "包含"}, {"source": "m3-3", "target": "m3-3-1", "relation": "包含"}, {"source": "m3-3", "target": "m3-3-2", "relation": "包含"}, {"source": "m3-3", "target": "m3-3-3", "relation": "包含"}, {"source": "m3-3", "target": "m3-3-4", "relation": "包含"}, {"source": "m3-3", "target": "m3-3-5", "relation": "包含"}, {"source": "m3-3", "target": "m3-3-6", "relation": "包含"}, {"source": "m3-4", "target": "m3-4-1", "relation": "包含"}, {"source": "m3-4", "target": "m3-4-2", "relation": "包含"}, {"source": "m3-4", "target": "m3-4-3", "relation": "包含"}, {"source": "m3-4", "target": "m3-4-4", "relation": "包含"}, {"source": "m3-4", "target": "m3-4-5", "relation": "包含"}, {"source": "m3-4", "target": "m3-4-6", "relation": "包含"}, {"source": "m3-5", "target": "m3-5-1", "relation": "包含"}, {"source": "m3-5", "target": "m3-5-2", "relation": "包含"}, {"source": "m3-5", "target": "m3-5-3", "relation": "包含"}, {"source": "m3-5", "target": "m3-5-4", "relation": "包含"}, {"source": "m3-5", "target": "m3-5-5", "relation": "包含"}, {"source": "m3-5", "target": "m3-5-6", "relation": "包含"}, {"source": "m3-6", "target": "m3-6-1", "relation": "包含"}, {"source": "m3-6", "target": "m3-6-2", "relation": "包含"}, {"source": "m3-6", "target": "m3-6-3", "relation": "包含"}, {"source": "m3-6", "target": "m3-6-4", "relation": "包含"}, {"source": "m3-6", "target": "m3-6-5", "relation": "包含"}, {"source": "m3-6", "target": "m3-6-6", "relation": "包含"}, {"source": "m4", "target": "m4-1", "relation": "包含"}, {"source": "m4", "target": "m4-2", "relation": "包含"}, {"source": "m4", "target": "m4-3", "relation": "包含"}, {"source": "m4", "target": "m4-4", "relation": "包含"}, {"source": "m4", "target": "m4-5", "relation": "包含"}, {"source": "m4", "target": "m4-6", "relation": "包含"}, {"source": "m4", "target": "m4-7", "relation": "包含"}, {"source": "m4-2", "target": "m4-2-1", "relation": "包含"}, {"source": "m4-2", "target": "m4-2-2", "relation": "包含"}, {"source": "m4-2", "target": "m4-2-3", "relation": "包含"}, {"source": "m4-2", "target": "m4-2-4", "relation": "包含"}, {"source": "m4-5", "target": "m4-5-1", "relation": "包含"}, {"source": "m4-5", "target": "m4-5-2", "relation": "包含"}, {"source": "m4-5", "target": "m4-5-3", "relation": "包含"}, {"source": "m4-5", "target": "m4-5-4", "relation": "包含"}, {"source": "m4-6", "target": "m4-6-1", "relation": "包含"}, {"source": "m4-6", "target": "m4-6-2", "relation": "包含"}, {"source": "m4-6", "target": "m4-6-3", "relation": "包含"}, {"source": "m4-6", "target": "m4-6-4", "relation": "包含"}, {"source": "m4-7", "target": "m3-3-6", "relation": "包含"}, {"source": "m4-7", "target": "m4-7-1", "relation": "包含"}, {"source": "m4-7", "target": "m4-7-2", "relation": "包含"}, {"source": "m4-7", "target": "m4-7-3", "relation": "包含"}, {"source": "m5", "target": "m5-1", "relation": "包含"}, {"source": "m5", "target": "m5-2", "relation": "包含"}, {"source": "m5", "target": "m5-3", "relation": "包含"}, {"source": "m5", "target": "m5-4", "relation": "包含"}, {"source": "m5", "target": "m5-5", "relation": "包含"}, {"source": "m5", "target": "m5-6", "relation": "包含"}, {"source": "m5", "target": "m5-7", "relation": "包含"}, {"source": "m5", "target": "m5-8", "relation": "包含"}, {"source": "m5", "target": "m5-9", "relation": "包含"}, {"source": "m5", "target": "m5-10", "relation": "包含"}, {"source": "m5-1", "target": "m5-1-1", "relation": "包含"}, {"source": "m5-1", "target": "m5-1-2", "relation": "包含"}, {"source": "m5-1", "target": "m5-1-3", "relation": "包含"}, {"source": "m5-1", "target": "m5-1-4", "relation": "包含"}, {"source": "m5-1", "target": "m5-1-5", "relation": "包含"}, {"source": "m6", "target": "m6-1", "relation": "包含"}, {"source": "m6", "target": "m6-2", "relation": "包含"}, {"source": "m6", "target": "m6-3", "relation": "包含"}, {"source": "m6", "target": "m6-4", "relation": "包含"}, {"source": "m6", "target": "m6-5", "relation": "包含"}, {"source": "m7", "target": "m7-1", "relation": "包含"}, {"source": "m7", "target": "m7-2", "relation": "包含"}, {"source": "m7", "target": "m7-3", "relation": "包含"}, {"source": "m7", "target": "m7-4", "relation": "包含"}, {"source": "m7", "target": "m7-5", "relation": "包含"}, {"source": "m8", "target": "m8-1", "relation": "包含"}, {"source": "m8", "target": "m8-2", "relation": "包含"}, {"source": "m8", "target": "m8-3", "relation": "包含"}, {"source": "m8", "target": "m8-4", "relation": "包含"}, {"source": "m8", "target": "m8-5", "relation": "包含"}, {"source": "m8", "target": "m8-6", "relation": "包含"}, {"source": "m8", "target": "m8-7", "relation": "包含"}, {"source": "m9", "target": "m9-1", "relation": "包含"}, {"source": "m9", "target": "m9-2", "relation": "包含"}, {"source": "m9", "target": "m9-3", "relation": "包含"}, {"source": "m9", "target": "m9-4", "relation": "包含"}, {"source": "m9", "target": "m9-5", "relation": "包含"}, {"source": "m9", "target": "m9-6", "relation": "包含"}, {"source": "m9", "target": "m9-7", "relation": "包含"}];
+var SPLIT_CHAR = "\";\"";
+var SRC_NAME  = "计算机视觉基础_知识图谱20260916.txt";
+function catName(i){
+  if(i === 0) return "核心";
+  if(i === 1) return "一级模块";
+  if(i === 2) return "二级知识点";
+  if(i === 3) return "三级明细";
+  return i + " 级明细";
+}
+var CATEGORY_COLORS = ["#2a5298","#27ae60","#e67e22","#8e44ad","#c0392b",
+                       "#16a085","#d35400","#2c3e50","#7f8c8d","#8e44ad",
+                       "#2980b9","#e74c3c","#27ae60","#f39c12","#34495e"];
+var categories = [];
+var dataById = {};
+var editHistory = [];
+(function buildCategories(){
+  var maxCat = 0;
+  NODES.forEach(function(n){ if(n.category > maxCat) maxCat = n.category; });
+  if(maxCat < 3) maxCat = 3;
+  for(var i = 0; i <= maxCat; i++){
+    categories.push({ name: catName(i),
+      itemStyle: { color: CATEGORY_COLORS[i % CATEGORY_COLORS.length] } });
+  }
+})();
+function computeCategory(nid){
+  var m = (nid || "").match(/^m(\d+)(?:-(\w+))?(?:-(\w+))?(?:-(\w+))?(?:-(\w+))?$/);
+  if(nid === "root") return 0;
+  if(m){
+    var depth = 0;
+    for(var k = 1; k < m.length; k++){ if(m[k] !== undefined) depth++; }
+    return depth;
+  }
+  return 2;
+}
+function buildLegend(){
+  var maxCat = categories.length - 1;
+  var counts = new Array(maxCat + 1).fill(0);
+  NODES.forEach(function(n){
+    var c = (n.category !== undefined && n.category >= 0 && n.category <= maxCat)
+              ? n.category : computeCategory(n.id);
+    if(c >= 0 && c <= maxCat) counts[c]++;
+  });
+  var box = document.getElementById("legendBox");
+  if(!box) return;
+  var html = '';
+  categories.forEach(function(cat, i){
+    html += '<div class="legend-item">'
+         +   '<span class="dot" style="background:'+cat.itemStyle.color+'"></span>'
+         +   '<span class="lp-name">'+cat.name+'</span>'
+         +   '<span class="lp-count">'+counts[i]+'</span>'
+         + '</div>';
+  });
+  box.innerHTML = html;
+  var hint = document.getElementById("infoHint");
+  if(hint) hint.textContent = '共 ' + NODES.length + ' 节点 · ' + LINKS.length + ' 关系 · 最深 ' + maxCat + ' 级';
+  var addCnt = 0, delCnt = 0;
+  editHistory.forEach(function(h){ if(h.type === "add") addCnt++; else if(h.type === "remove") delCnt++; });
+  var elAdd = document.getElementById("diffAdd");
+  if(elAdd) elAdd.textContent = addCnt ? ('＋新增关系 ' + addCnt + ' 条') : '';
+  var elDel = document.getElementById("diffDel");
+  if(elDel) elDel.textContent = delCnt ? ('－删除关系 ' + delCnt + ' 条') : '';
+}
+var chart = echarts.init(document.getElementById('main'));
+var childrenMap = {};
+var parentMap = {};
+(function buildTrees(){
+  NODES.forEach(function(n){ childrenMap[n.id] = []; });
+  LINKS.forEach(function(l){
+    var rel = (l.relation || "").replace(/\s/g, "");
+    if(rel.indexOf("包含") >= 0){
+      var s = l.source, t = l.target;
+      if(!parentMap[t]) parentMap[t] = s;
+      if(childrenMap[s]) childrenMap[s].push(t);
+    }
+  });
+})();
+function collectBranch(focusId){
+  var set = {};
+  var cur = focusId;
+  while(cur){ set[cur] = 1; cur = parentMap[cur]; }
+  var stack = [focusId];
+  while(stack.length){
+    var id = stack.pop();
+    (childrenMap[id] || []).forEach(function(cid){
+      if(!set[cid]){ set[cid] = 1; stack.push(cid); }
+    });
+  }
+  return set;
+}
+function collectBranchLinks(branch){
+  var linkSet = {};
+  LINKS.forEach(function(l, i){
+    if(branch[l.source] && branch[l.target]) linkSet[i] = 1;
+  });
+  return linkSet;
+}
+var limitEnabled = false;
+var arrangeEnabled = false;
+var focusedNodeId = null;
+var __arrangedParentId = null;
+var __arrangedPos = null;
+function baseFontSize(cat){
+  if(cat <= 0) return 15;
+  if(cat === 1) return 13;
+  if(cat === 2) return 11;
+  return Math.max(9, 11 - (cat - 2) * 1.2);
+}
+var levelSel = null;
+function arrangeChildrenAroundParent(parentId){
+    let sm = null;
+    try{ sm = chart.getModel().getSeriesByIndex(0); }catch(e){ sm = null; }
+    if(!sm){ showToast("⚠ 找不到图表数据",1500); return; }
+    const data = sm.getData();
+    if(!data){ showToast("⚠ 找不到图表数据",1500); return; }
+    let pIdx = -1;
+    for(let i=0;i<data.count();i++){ if(data.getId(i) === parentId){ pIdx = i; break; } }
+    if(pIdx < 0){ showToast("⚠ 找不到选中节点渲染数据",1500); return; }
+    const lay = data.getItemLayout(pIdx);
+    if(!lay || isNaN(lay[0]) || isNaN(lay[1])){
+        showToast("⚠ 布局尚未计算完成，请稍候或拖动画布后再次尝试节点排列",2200);
+        return;
+    }
+    const px = lay[0], py = lay[1];
+    const childIds = childrenMap[parentId] || [];
+    const m = childIds.length;
+    if(m === 0){
+        showToast("ℹ 当前节点没有直接下级子节点",1200);
+        return;
+    }
+    const radius = 160;
+    const posMap = {};
+    posMap[parentId] = [px, py];
+    for(let i=0;i<m;i++){
+        const ang = 2 * Math.PI * i / m;
+        const cx = px + radius * Math.cos(ang);
+        const cy = py + radius * Math.sin(ang);
+        posMap[childIds[i]] = [cx, cy];
+        let cIdx = -1;
+        for(let j=0;j<data.count();j++){ if(data.getId(j) === childIds[i]){ cIdx = j; break; } }
+        if(cIdx >= 0){ data.setItemLayout(cIdx, [cx, cy]); }
+    }
+    __arrangedParentId = parentId;
+    __arrangedPos = posMap;
+}
+function reapplyArrangedLayout(){
+    if(!(arrangeEnabled && focusedNodeId && __arrangedParentId === focusedNodeId && __arrangedPos)) return;
+    try{
+        const sm = chart.getModel().getSeriesByIndex(0);
+        if(!sm) return;
+        const data = sm.getData();
+        for(const cid in __arrangedPos){
+            let ci = -1;
+            for(let q=0;q<data.count();q++){ if(data.getId(q) === cid){ ci = q; break; } }
+            if(ci >= 0){ data.setItemLayout(ci, __arrangedPos[cid]); }
+        }
+    }catch(e){}
+}
+function applyHighlight(){
+  if(arrangeEnabled && focusedNodeId){
+      arrangeChildrenAroundParent(focusedNodeId);
+  }
+  var branch = null, linkBranch = null;
+  if(limitEnabled && focusedNodeId){
+    branch = collectBranch(focusedNodeId);
+    linkBranch = collectBranchLinks(branch);
+  }
+  var newData = NODES.map(function(n){
+    var cat = n.category;
+    var levelShow = (levelSel === null) || levelSel.has(cat);
+    var dim = ((limitEnabled && focusedNodeId && branch && !branch[n.id])) || !levelShow;
+    var label = n.name + (n.resource ? " ★" : "");
+    //====节点静止逻辑：如果开启节点静止并且当前是focusedNodeId，则fixed=true====
+    var isFixed = staticNodeEnabled && (n.id === focusedNodeId);
+    var itemObj = Object.assign({}, n, {
+      itemStyle:{ opacity: dim ? 0.15 : 1, borderWidth:0, borderColor:"transparent" },
+      label:{ show:true, formatter:label,
+        fontSize: Math.round(baseFontSize(cat) * fsScale * 10) / 10,
+        color: dim ? "#ccc" : "#222",
+        fontWeight: "normal" },
+      fixed: isFixed
+    });
+    if(arrangeEnabled && focusedNodeId && __arrangedParentId === focusedNodeId && __arrangedPos && __arrangedPos[n.id]){
+        itemObj.x = __arrangedPos[n.id][0];
+        itemObj.y = __arrangedPos[n.id][1];
+        itemObj.fixed = true;
+    }
+    return itemObj;
+  });
+  var newLinks = LINKS.map(function(l, i){
+    var dim = limitEnabled && focusedNodeId && linkBranch && !linkBranch[i];
+    return { source:l.source, target:l.target, relation:l.relation,
+      lineStyle:{ color: dim ? "#e0e0e0" : "#aaa", width: dim ? 0.6 : 1, opacity: dim ? 0.4 : 0.7, curveness:0.05 } };
+  });
+  chart.setOption({ series:[{ data: newData, links: newLinks }] });
+  reapplyArrangedLayout();
+}
+var arrangeCheck = document.getElementById("arrangeCheck");
+var arStatus   = document.getElementById("arStatus");
+function refreshArrange(){
+  arrangeEnabled = !! (arrangeCheck && arrangeCheck.checked);
+  if(arStatus) arStatus.textContent = arrangeEnabled ? "开" : "关";
+  if(!arrangeEnabled){
+      __arrangedParentId = null;
+      __arrangedPos = null;
+      try{
+          const opt = chart.getOption();
+          const sd = (opt && opt.series && opt.series[0]) ? opt.series[0].data : null;
+          if(sd){
+              sd.forEach(d=>{
+                  delete d.x;
+                  delete d.y;
+                  delete d.fixed;
+              });
+              chart.setOption({series:[{data:sd}]});
+          }
+      }catch(e){}
+  }
+  applyHighlight();
+}
+if(arrangeCheck){ arrangeCheck.addEventListener("change", refreshArrange); }
+
+//========节点静止开关绑定========
+var staticNodeCheck = document.getElementById("staticNodeCheck");
+var snStatus = document.getElementById("snStatus");
+function refreshStaticNode(){
+    staticNodeEnabled = !! (staticNodeCheck && staticNodeCheck.checked);
+    if(snStatus) snStatus.textContent = staticNodeEnabled ? "开" : "关";
+    applyHighlight();
+}
+if(staticNodeCheck){ staticNodeCheck.addEventListener("change",refreshStaticNode); }
+
+function buildGraph(){
+  NODES.forEach(function(n){ dataById[n.id] = n; });
+  LINKS.forEach(function(l){
+    var sn = dataById[l.source], tn = dataById[l.target];
+    l.sourceCat = (sn && sn.category != null) ? sn.category : -1;
+    l.targetCat = (tn && tn.category != null) ? tn.category : -1;
+  });
+  var data = NODES.map(function(n){
+    var label = n.name + (n.resource ? " ★" : "");
+    return {
+      id:n.id,
+      name:n.name,
+      category:n.category,
+      symbolSize:n.symbolSize,
+      resource:n.resource,
+      fullPath:n.fullPath,
+      kind:n.kind,
+      isText:n.isText,
+      _dir_files: n._dir_files || [],
+      _virtual_dir_path: n._virtual_dir_path || "",
+      label:{show:true, formatter:label, fontSize:baseFontSize(n.category), color:"#222"}
+    };
+  });
+  var links = LINKS.map(function(l){ return {source:l.source, target:l.target, relation:l.relation}; });
+  var option = {
+    tooltip:{
+      trigger:"item",
+      formatter:function(p){
+        if(p.dataType==="edge"){
+          return p.data.source+" —["+p.data.relation+"]→ "+p.data.target;
+        }
+        const node = p.data;
+        let html = "<b>" + node.name + "</b><br>类别：" + categories[node.category].name;
+        if(node.resource){
+          html += "<br>绑定资源：" + node.resource + " ★";
+        }
+        const dirFiles = node._dir_files || [];
+        html += "<br><span style='color:#444;'>【目录资源】</span>";
+        if(dirFiles.length > 0){
+          const extWeight = {"html":0,"htm":0,"mp4":1,"pdf":2,"ppt":3,"pptx":3,"docx":4,"doc":4,"gif":5,"jpg":5,"jpeg":5,"png":5,"bmp":5,"txt":6};
+          const sortedFiles = [...dirFiles].sort(function(a,b){
+            function getW(obj){
+              const m = obj.name.match(/\.([^.]+)$/);
+              const ext = m ? m[1].toLowerCase() : "";
+              return extWeight[ext] ?? 999;              
+            }
+            return getW(a) - getW(b);
+          });
+          for(const f of sortedFiles){
+            html += "<br>▪ " + f.name;
+          }
+        }else{
+          html += "<br><span style='color:#888;'>无资源文件</span>";
+        }
+        return html;
+      }
+    },
+    legend:{show:false},
+    series:[{ type:"graph", layout:"force", roam:true, draggable:true,
+      categories:categories, data:data, links:links,
+      edgeSymbol:["none","arrow"], edgeSymbolSize:8,
+      force:{repulsion:400, edgeLength:[100,180], gravity:0.1},
+      lineStyle:{color:"#aaa", width:1, opacity:0.7, curveness:0.05},
+      emphasis:{focus:"adjacency", lineStyle:{width:2.5}}
+}]
+  };
+  chart.setOption(option);
+}
+buildGraph();
+buildLegend();
+buildLevelBar();
+window.addEventListener("resize", function(){ chart.resize(); });
+var fsScale = 1;
+var FS_STEP = 0.1, FS_MIN = 0.5, FS_MAX = 2.0;
+function applyFontSize(){
+  var newData = NODES.map(function(n){
+    var label = n.name + (n.resource ? " ★" : "");
+    return Object.assign({}, n, {
+      label:{
+        show:true,
+        formatter:label,
+        fontSize: Math.round(baseFontSize(n.category) * fsScale * 10) / 10,
+        color:"#222"
+      }
+    });
+  });
+  chart.setOption({ series:[{ data: newData }],
+    tooltip:{ textStyle:{ fontSize: Math.round(12 * fsScale) } } });
+  buildLegend();
+  var fsValEl = document.getElementById("fsVal");
+  if(fsValEl) fsValEl.textContent = Math.round(fsScale * 100) + "%";
+  applyHighlight();
+}
+function changeFont(delta){ var next = Math.min(FS_MAX, Math.max(FS_MIN, fsScale + delta)); if(next===fsScale) return; fsScale = next; applyFontSize(); }
+var elFsInc = document.getElementById("fsIncrease");
+if(elFsInc){ elFsInc.addEventListener("click", function(){ changeFont(FS_STEP); }); }
+var elFsDec = document.getElementById("fsDecrease");
+if(elFsDec){ elFsDec.addEventListener("click", function(){ changeFont(-FS_STEP); }); }
+var elFsReset = document.getElementById("fsReset");
+if(elFsReset){ elFsReset.addEventListener("click", function(){ fsScale = 1; applyFontSize(); }); }
+var limitCheck = document.getElementById("limitCheck");
+var lcStatus   = document.getElementById("lcStatus");
+function refreshLimit(){
+  limitEnabled = !! (limitCheck && limitCheck.checked);
+  if(lcStatus) lcStatus.textContent = limitEnabled ? "开" : "关";
+  if(!limitEnabled){ focusedNodeId = null; }
+  applyHighlight();
+  var tipText = document.getElementById("tipText");
+  if(tipText){
+    tipText.textContent = limitEnabled
+    ? "💡 「节点锁定」已开启：单击节点高亮其所在树枝，其余置灰；再次单击其他节点切换。"
+    : "💡 提示：拖动可平移，滚轮缩放；勾选「节点排列」后单击节点，其直接下级知识点环绕排列；勾选「节点锁定」高亮树枝；节点静止：固定选中节点位置";
+  }
+}
+if(limitCheck){ limitCheck.addEventListener("change", refreshLimit); }
+// 右键节点捕获（阻止浏览器默认菜单 + ECharts级节点右键事件）
+chart.getZr().on("contextmenu",function(e){
+    if(e.event) e.event.preventDefault();
+    chart.dispatchAction({type:'hideTip'}); //右键时关闭悬浮tooltip
+});
+chart.on("contextmenu",function(p){
+    if(p.dataType !== "node") return;
+    var event = p.event.event;
+    event.preventDefault();
+    rightClickTargetNodeId = p.data.id;
+    var menuDom = document.getElementById("nodeContextMenu");
+    if(menuDom){
+        menuDom.style.left = Math.min(event.clientX, window.innerWidth - 180) + "px";
+        menuDom.style.top = Math.min(event.clientY, window.innerHeight - 310) + "px";
+        menuDom.style.display = "block";
+        var subRows = document.getElementById("ctxEditRows");
+        if(subRows) subRows.hidden = true;
+    }
+    addStudyLog("node_contextmenu",{nodeId:p.data.id, nodeName:p.data.name});
+});
+chart.on("click", function(params){
+  if(!limitEnabled && !arrangeEnabled && !staticNodeEnabled) return;
+  if(params.dataType === "node" && params.data){
+    var clickedId = params.data.id;
+    focusedNodeId = clickedId;
+    applyHighlight();
+    addStudyLog("node_click",{nodeId:clickedId,name:params.data.name});
+  }
+  else if(params.dataType === "blank"){ focusedNodeId = null; applyHighlight(); }
+});
+var overlay   = document.getElementById("modalOverlay");
+var modalBox  = document.getElementById("modalBox");
+var modalBody = document.getElementById("modalBody");
+var modalTitle= document.getElementById("modalTitle");
+var header    = document.getElementById("modalHeader");
+var currentScale = 1;
+var gOpenModalNode = null; //保存当前打开弹窗的节点对象，用于新增/删除资源
+function escHtml(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function centerModal(){
+  var w = window.innerWidth, h = window.innerHeight;
+  modalBox.style.left = (w - modalBox.offsetWidth)/2 + "px";
+  modalBox.style.top  = (h - modalBox.offsetHeight)/2 + "px";
+}
+function clearTransform(){
+  var rect = modalBox.getBoundingClientRect();
+  modalBox.style.transform = "none";
+  modalBox.style.left = rect.left + "px";
+  modalBox.style.top  = rect.top + "px";
+}
+function openInNewWindow(url, title){ var w = window.open(url, '_blank', 'width=960,height=720'); if(w){ try{w.focus();}catch(e){} } return w; }
+
+async function openModal(node){
+    gOpenModalNode = node;
+    var ancestorChain = node._ancestor_names || [];
+    var titleText = ancestorChain.join(" → ");
+    modalTitle.textContent = titleText;
+    modalBody.innerHTML = "";
+    var dirFiles = node._dir_files || [];
+    const extWeight = {"html":0,"htm":0,"mp4":1,"pdf":2,"ppt":3,"pptx":3,"docx":4,"doc":4,"gif":5,"jpg":5,"jpeg":5,"png":5,"bmp":5,"txt":6};
+    dirFiles.sort(function(a,b){
+        function getW(obj){
+            const m = obj.name.match(/\.([^.]+)$/);
+            const ext = m ? m[1].toLowerCase() : "";
+            return extWeight[ext] ?? 999;
+        }
+        return getW(a) - getW(b);
+    });
+    var virtualDir = node._virtual_dir_path || "";
+    var infoDiv = document.createElement("div");
+    infoDiv.className = "file-info";
+    infoDiv.innerHTML += "<div><b>▶节点对应文件夹：</b>" + escHtml(virtualDir) + "</div>";
+    infoDiv.innerHTML += "<div style='font-size:11px;color:#666'>[调试‑扫描文件数量："+dirFiles.length+"]</div>";
+    if(dirFiles.length > 0){
+        infoDiv.innerHTML += "<div style='margin-top:8px;'><b>目录内资源文件列表：</b></div>";
+        dirFiles.forEach(function(fobj){
+            infoDiv.innerHTML += "<div>▪ <a href='" + escHtml(fobj.url) + "' target='_blank'>" + escHtml(fobj.name) + "</a></div>";
+        });
+    }else{
+        infoDiv.innerHTML += "<div style='margin‑top:8px;color:#888;'>该节点对应目录无资源文件或者source根路径未配置</div>";
+    }
+    modalBody.appendChild(infoDiv);
+
+    // === 新增按钮：添加资源文件、删除资源文件 ===
+    var btnWrap = document.createElement("div");
+    btnWrap.className = "btn-row";
+    var btnAddFile = document.createElement("button");
+    btnAddFile.textContent = "📂 添加资源文件";
+    btnAddFile.onclick = async function(){
+        if(!gOpenModalNode){return;}
+        try{
+            const [fileHandle] = await window.showOpenFilePicker({multiple:false});
+            const file = await fileHandle.getFile();
+            const newFileName = file.name;
+            //内存模型添加记录；浏览器不能写磁盘，仅更新内存_dir_files
+            gOpenModalNode._dir_files.push({
+                name: newFileName,
+                url: "file:///virtual/"+newFileName
+            });
+            addStudyLog("resource_file_add",{nodeId:gOpenModalNode.id,fileName:newFileName});
+            showToast("✅内存已添加文件："+newFileName+"；导出JSON后Python完成真实磁盘写入",2600);
+            openModal(gOpenModalNode);
+        }catch(err){
+            if(err.name==="AbortError"){ showToast("已取消选择文件",1500); }
+            else { noteError(err); }
+        }
+    };
+    var btnDelFile = document.createElement("button");
+    btnDelFile.className="warn";
+    btnDelFile.textContent = "🗑 删除选中资源文件";
+    btnDelFile.onclick = async function(){
+        if(!gOpenModalNode || gOpenModalNode._dir_files.length===0){
+            showToast("当前节点没有资源文件",1400);
+            return;
+        }
+        var fname = prompt("输入要删除的文件名：",gOpenModalNode._dir_files[0].name);
+        if(!fname) return;
+        const idx = gOpenModalNode._dir_files.findIndex(f=>f.name===fname.trim());
+        if(idx===-1){ showToast("找不到该文件名",1500); return; }
+        const removedItem = gOpenModalNode._dir_files.splice(idx,1)[0];
+        addStudyLog("resource_file_delete",{nodeId:gOpenModalNode.id,fileName:removedItem.name});
+        showToast("✅内存已删除文件记录："+removedItem.name+"；导出JSON后Python完成真实磁盘删除",2600);
+        openModal(gOpenModalNode);
+    };
+    btnWrap.appendChild(btnAddFile);
+    btnWrap.appendChild(btnDelFile);
+    modalBody.appendChild(btnWrap);
+
+    // === html/pdf/office/视频全部独立新窗口打开；仅图片、纯文本弹窗内预览 ===
+    const mediaExts = ["html","htm","pdf","mp4","ppt","pptx","doc","docx","xls","xlsx"];
+    const imgExts = ["gif","jpg","jpeg","png","bmp"];
+    const firstFileUrl = dirFiles.length>0 ? dirFiles[0].url : null;
+    const firstFileName = dirFiles.length>0 ? dirFiles[0].name : "";
+    let firstExt = "";
+    if(firstFileName){
+        const mm = firstFileName.match(/\.([^.]+)$/);
+        if(mm) firstExt = mm[1].toLowerCase();
+    }
+    // 自动打开逻辑：仅图片、txt文本在弹窗内；其余全部新开浏览器标签
+    if(firstFileUrl){
+        if(imgExts.includes(firstExt) || firstExt === "txt"){
+            //图片/txt：保留弹窗内加载
+        }else{
+            setTimeout(function(){
+                openInNewWindow(firstFileUrl, firstFileName);
+            }, 200);
+        }
+    }
+    const closeBtnDiv = document.createElement("div");
+    closeBtnDiv.style.textAlign = "right";
+    closeBtnDiv.style.marginTop = "10px";
+    closeBtnDiv.innerHTML = `<button class="modal-btn" id="modalBodyClose" title="关闭窗体">✕ 关闭</button>`;
+    modalBody.appendChild(closeBtnDiv);
+    document.getElementById("modalBodyClose").onclick = closeModal;
+    var res = node.resource || "";
+    var path = node.fullPath || "";
+    var kind = node.kind || (node.isText ? "plain" : "");
+    if(res){
+        var sepDiv = document.createElement("div");
+        sepDiv.style.marginTop="12px";
+        sepDiv.style.borderTop="1px solid #ddd";
+        modalBody.appendChild(sepDiv);
+        var info2 = document.createElement("div");
+        info2.className = "file-info";
+        var tag = kind ? ('<span class="tag">'+escHtml(kind)+'</span>') : "";
+        info2.innerHTML = tag + '<div style="margin-top:6px;">【节点绑定资源】资源：'+escHtml(res)+'</div>';
+        if(path && kind!=="plain"){
+            info2.innerHTML += '<div style="margin-top:6px;">路径：<a href="'+escHtml(path)+'" target="_blank">'+escHtml(path)+'</a></div>';
+        }
+        modalBody.appendChild(info2);
+        if(node.isText || kind==="plain"){
+            var div = document.createElement("div");
+            div.className = "text-content";
+            div.textContent = res;
+            modalBody.appendChild(div);
+        } else if(kind==="image" && path){
+            var wrap = document.createElement("div");
+            var img = document.createElement("img");
+            img.alt = res;
+            img.onerror = function(){
+                wrap.innerHTML = info2.innerHTML + '<div style="color:#c00;margin-top:8px;">⚠️ 图片加载失败，可尝试下方「浏览器打开」。</div>';
+            };
+            img.src = path;
+            wrap.appendChild(img);
+            modalBody.appendChild(wrap);
+        } else {
+            // html/pdf/office/video 不再iframe嵌入，全部按钮，点击新开窗口
+            var btnRow = document.createElement("div");
+            btnRow.className = "btn-row";
+            btnRow.innerHTML = '<button id="btnOpenNew">🌐 在独立浏览器窗口打开</button>' + '<button id="btnDownload">⬇ 下载 / 另存为</button>';
+            modalBody.appendChild(btnRow);
+            btnRow.querySelector("#btnOpenNew").onclick = function(){ openInNewWindow(path, node.name); };
+            btnRow.querySelector("#btnDownload").onclick = function(){ window.location.href = path; };
+        }
+    }
+    overlay.classList.add("active");
+    centerModal();
+    currentScale = 1;
+    modalBox.style.transform = "none";
+}
+function closeModal(){
+    overlay.classList.remove("active");
+    gOpenModalNode = null;
+}
+var dragData = null;
+header.addEventListener("mousedown", function(e){
+  if(e.target.closest(".modal-btn")) return;
+  clearTransform();
+  dragData = { origLeft: modalBox.offsetLeft, origTop: modalBox.offsetTop, startX: e.clientX, startY: e.clientY };
+  document.body.style.userSelect = "none";
+});
+document.addEventListener("mousemove", function(e){
+  if(!dragData) return;
+  var nx = dragData.origLeft + (e.clientX - dragData.startX);
+  var ny = dragData.origTop  + (e.clientY - dragData.startY);
+  nx = Math.min(Math.max(nx, -modalBox.offsetWidth+60), window.innerWidth-60);
+  ny = Math.min(Math.max(ny, 0), window.innerHeight-30);
+  modalBox.style.left = nx + "px"; modalBox.style.top = ny + "px";
+});
+document.addEventListener("mouseup", function(){ dragData = null; document.body.style.userSelect = ""; });
+function applyScale(factor){
+  currentScale = Math.min(Math.max(currentScale * factor, 0.4), 2.5);
+  var rect = modalBox.getBoundingClientRect();
+  var cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
+  modalBox.style.transformOrigin = "center center"; modalBox.style.transform = "scale("+currentScale+")";
+  modalBox.style.left = (cx - modalBox.offsetWidth/2) + "px";
+  modalBox.style.top  = (cy - modalBox.offsetHeight/2) + "px";
+}
+document.getElementById("btnZoomIn").addEventListener("click",  function(){ clearTransform(); applyScale(1.1); });
+document.getElementById("btnZoomOut").addEventListener("click", function(){ clearTransform(); applyScale(1/1.1); });
+document.getElementById("btnReset").addEventListener("click", function(){ currentScale = 1; modalBox.style.transform = "none"; centerModal(); });
+function startResize(dir, e){
+  clearTransform();
+  var rect = modalBox.getBoundingClientRect();
+  var startX=e.clientX, startY=e.clientY, startW=rect.width, startH=rect.height, startL=rect.left, startT=rect.top;
+  var minW=260, minH=120;
+  function onMove(ev){
+    var dx=ev.clientX-startX, dy=ev.clientY-startY, nw=startW, nh=startH, nl=startL, nt=startT;
+    if(dir.indexOf("e")>=0){ nw = Math.max(minW, startW + dx); }
+    if(dir.indexOf("w")>=0){ nw = Math.max(minW, startW - dx); nl = startL + (startW - nw); }
+    if(dir.indexOf("s")>=0){ nh = Math.max(minH, startH + dy); }
+    if(dir.indexOf("n")>=0){ nh = Math.max(minH, startH - dy); nt = startT + (startH - nh); }
+    nw = Math.min(nw, window.innerWidth*0.96); nh = Math.min(nh, window.innerHeight*0.96);
+    modalBox.style.width=nw+"px"; modalBox.style.height=nh+"px"; modalBox.style.left=nl+"px"; modalBox.style.top=nt+"px";
+  }
+  function onUp(){
+    document.removeEventListener("mousemove", onMove);
+    document.removeEventListener("mouseup", onUp);
+  }
+  document.addEventListener("mousemove", onMove);
+  document.addEventListener("mouseup", onUp);
+}
+var handleEls = modalBox.querySelectorAll(".resize-handle");
+for(var i=0;i<handleEls.length;i++){
+  (function(el){
+    var cls = el.className.replace("resize-handle","").trim();
+    el.addEventListener("mousedown", function(e){ e.preventDefault(); startResize(cls, e); });
+  })(handleEls[i]);
+}
+document.getElementById("btnClose").addEventListener("click", closeModal);
+overlay.addEventListener("click", function(e){ if(e.target === overlay) closeModal(); });
+document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeModal(); });
+chart.on("dblclick", function(params){
+  if(limitEnabled || arrangeEnabled || staticNodeEnabled) return;
+  if(params.dataType === "node" && params.data){
+        var realNode = dataById[params.data.id];
+        if(realNode){
+            openModal(realNode);
+            addStudyLog("node_dblclick",{nodeId:realNode.id,name:realNode.name});
+        }
+    }
+});
+/* ===================== 路径重置 repath 完整逻辑 ===================== */
+(function setupRepath(){
+  var overlay  = document.getElementById("repathOverlay");
+  var box      = document.getElementById("repathBox");
+  var header   = document.getElementById("repathHeader");
+  var bodyEl   = document.getElementById("repathBody");
+  var inpA     = document.getElementById("repathA");
+  var inpB     = document.getElementById("repathB");
+  var resEl    = document.getElementById("repathResult");
+  function getCorePath(){
+    var core = NODES.find(function(n){ return n.id === "m0"; });
+    if(core && core._virtual_dir_path){
+      var p = core._virtual_dir_path;
+      var m = /^(.*)[\/\\][^\/\\]+$/.exec(p);
+      if(m){
+        let s = m[1];
+        if(!s.endsWith("\\")) s += "\\";
+        return s;
+      }
+      return p;
+    }
+    return "";
+  }
+  function openRepath(){
+    overlay.classList.add("active");
+    inpA.value = "";
+    inpB.value = "D:\\新资源根目录\\";
+    resEl.textContent = "";
+  }
+  function closeRepath(){
+    overlay.classList.remove("active");
+  }
+  function normSep(s){
+    return String(s||"").replace(/\//g,"\\");
+  }
+  function prefixReplace(str,oldPre,newPre){
+    if(!str) return str;
+    let s = normSep(str);
+    let o = normSep(oldPre);
+    let n = normSep(newPre);
+    if(s.startsWith(o)){
+      return n + s.slice(o.length);
+    }
+    return str;
+  }
+  function doRepath(){
+    let oldRaw = inpA.value.trim();
+    let newRaw = inpB.value.trim();
+    if(!oldRaw){
+      resEl.style.color="#c0392b";
+      resEl.textContent="⚠️请填写原路径pathOLD";
+      return;
+    }
+    if(!oldRaw.endsWith("\\")) oldRaw += "\\";
+    if(!newRaw.endsWith("\\")) newRaw += "\\";
+    let cntDir=0,cntUrl=0;
+    NODES.forEach(function(n){
+      if(n._virtual_dir_path){
+        let nv = prefixReplace(n._virtual_dir_path,oldRaw,newRaw);
+        if(nv !== n._virtual_dir_path){ n._virtual_dir_path = nv; cntDir++; }
+      }
+      if(Array.isArray(n._dir_files)){
+        n._dir_files.forEach(function(fobj){
+          if(fobj.url){
+            let nu = prefixReplace(fobj.url,oldRaw,newRaw);
+            if(nu !== fobj.url){ fobj.url = nu; cntUrl++; }
+          }
+        });
+      }
+    });
+    resEl.style.color="#27ae60";
+    resEl.textContent="✅替换完成：_virtual_dir_path修改"+cntDir+"处；file url修改"+cntUrl+"处。";
+    showToast("路径替换完成",1800);
+  }
+  var elBtnRepath = document.getElementById("btnRepath");
+  if(elBtnRepath){ elBtnRepath.addEventListener("click",openRepath); }
+/* ============ 授权资源目录按钮 ============ */
+(function bindAuthorizeDir(){
+  var btn = document.getElementById("btnAuthorizeDir");
+  if(!btn) return;
+  var authorizedRoot = null;
+  // 递归扫描目录，收集文件列表
+  async function scanDir(dirHandle, pathPrefix){
+    var files = [];
+    for await (var entry of dirHandle.values()){
+      var fullPath = pathPrefix ? pathPrefix + "/" + entry.name : entry.name;
+      if(entry.kind === "file"){
+        files.push({name: entry.name, path: fullPath, handle: entry});
+      } else if(entry.kind === "directory"){
+        var subFiles = await scanDir(entry, fullPath);
+        files = files.concat(subFiles);
+      }
+    }
+    return files;
+  }
+  // 将扫描到的文件匹配到各节点的 _virtual_dir_path
+  function matchFilesToNodes(allFiles){
+    var count = 0;
+    NODES.forEach(function(n){
+      var vpath = (n._virtual_dir_path || "").replace(/\\/g, "/").toLowerCase();
+      if(!vpath) return;
+      var matched = allFiles.filter(function(f){
+        return f.path.toLowerCase().indexOf(vpath) === 0;
+      });
+      if(matched.length > 0){
+        n._dir_files = matched.map(function(f){
+          return {name: f.name, url: "file:///" + f.path.replace(/ /g, "%20")};
+        });
+        count += matched.length;
+      }
+    });
+    return count;
+  }
+  btn.addEventListener("click", async function(){
+    try{
+      if(!window.showDirectoryPicker){
+        showToast("当前浏览器不支持目录授权API，请使用Chrome/Edge 86+", 3500);
+        return;
+      }
+      authorizedRoot = await window.showDirectoryPicker({
+        id: "kg-resource-root",
+        mode: "read"
+      });
+      showToast("正在扫描资源目录…", 1500);
+      var allFiles = await scanDir(authorizedRoot, "");
+      var matched = matchFilesToNodes(allFiles);
+      try{ rebuildGraph(); }catch(e){}
+      showToast("授权成功：扫描到 " + allFiles.length + " 个文件，匹配节点资源 " + matched + " 个", 3000);
+      addStudyLog("authorize_dir", {fileCount: allFiles.length, matchedCount: matched});
+    }catch(err){
+      if(err.name === "AbortError"){
+        showToast("已取消目录选择", 1500);
+      } else {
+        showToast("授权失败：" + err.message, 3000);
+      }
+    }
+  });
+})();
+  document.getElementById("repathBtnRun").addEventListener("click",doRepath);
+  document.getElementById("repathBtnAuto").addEventListener("click",function(){
+    let cp = getCorePath();
+    inpA.value = cp;
+    resEl.style.color="#2a5298";
+    resEl.textContent=cp?"✅已自动填入核心节点根路径到pathOLD":"⚠未获取到核心节点路径";
+  });
+  document.getElementById("repathBtnCancel").addEventListener("click",closeRepath);
+  document.getElementById("repathBtnClose").addEventListener("click",closeRepath);
+  overlay.addEventListener("click",function(e){ if(e.target===overlay) closeRepath(); });
+  let drag=null;
+  header.addEventListener("mousedown",function(e){
+    if(["INPUT","BUTTON"].includes(e.target.tagName)) return;
+    e.preventDefault();
+    drag={sx:e.clientX,sy:e.clientY,ox:box.offsetLeft,oy:box.offsetTop};
+    document.body.style.userSelect = "none";
+  });
+  document.addEventListener("mousemove",function(e){
+    if(!drag) return;
+    let nx = drag.ox + (e.clientX - drag.sx);
+    let ny = drag.oy + (e.clientY - drag.sy);
+    nx = Math.max(0, Math.min(nx, window.innerWidth - 100));
+    ny = Math.max(0, Math.min(ny, window.innerHeight - 80));
+    box.style.left = nx+"px";
+    box.style.top = ny+"px";
+  });
+  document.addEventListener("mouseup",function(){drag=null;document.body.style.userSelect="";});
+})();
+
+var btnExport   = document.getElementById("btnExport");
+var btnClearSel = document.getElementById("btnClearSel");
+var toastEl     = document.getElementById("editToast");
+var toastTimer = null;
+function showToast(msg, ms){
+  if(!toastEl) return;
+  toastEl.textContent = msg;
+  toastEl.style.display = "block";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.style.display = "none"; }, ms || 1800);
+}
+function rebuildGraph(){
+  var data = NODES.map(function(n){
+    var label = n.name + (n.resource ? " ★" : "");
+    var isFixed = staticNodeEnabled && (n.id === focusedNodeId);
+    return Object.assign({}, n,{
+      itemStyle:{ opacity:1, borderColor:"transparent", borderWidth: 0 },
+      label:{ show:true, formatter:label, fontSize:baseFontSize(n.category), color: "#222" },
+      fixed: isFixed
+    });
+  });
+  var links = LINKS.map(function(l){ return {source:l.source, target:l.target, relation:l.relation}; });
+  chart.setOption({
+    series:[{ data:data, links:links,
+      lineStyle:{color:"#aaa", width:1, opacity:0.7, curveness:0.05} }]
+  });
+}
+function exportJSON(){
+  var out = {
+    title: "【计算机视觉基础】知识图谱(20260915)",
+    nodes: NODES,
+    links: LINKS,
+    history: editHistory
+  };
+  var blob = new Blob([JSON.stringify(out, null, 2)], { type:"application/json" });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement("a");
+  a.href = url;
+  a.download = "knowledge_graph_edited.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("✅ 已导出修改后的图谱数据 (JSON)", 2000);
+}
+if(btnExport){ btnExport.addEventListener("click", exportJSON); }
+if(btnClearSel){
+  btnClearSel.addEventListener("click", function(){
+    focusedNodeId = null;
+    rebuildGraph();
+    showToast("已清除选择", 1200);
+  });
+}
+var btnResetView = document.getElementById("btnResetView");
+if(btnResetView){
+btnResetView.addEventListener("click", function(){
+    if(limitCheck) limitCheck.checked = false;
+    if(arrangeCheck) arrangeCheck.checked = false;
+    if(staticNodeCheck) staticNodeCheck.checked = false;
+    limitEnabled = false;
+    arrangeEnabled = false;
+    staticNodeEnabled = false;
+    if(lcStatus) lcStatus.textContent = "关";
+    if(arStatus) arStatus.textContent = "关";
+    if(snStatus) snStatus.textContent = "关";
+    focusedNodeId = null;
+    levelSel = null;
+    //还原force布局，重建完整option
+    chart.dispose();
+    chart = echarts.init(document.getElementById('main'));
+    buildGraph();
+    refreshLevelBar();
+    applyHighlight();
+    var tipText = document.getElementById("tipText");
+    if(tipText){
+        tipText.textContent = "💡 提示：拖动可平移，滚轮缩放；勾选「节点锁定」后单击节点高亮所在树枝，其余置灰";
+    }
+    showToast("已还原全部视图设置",1200);
+});
+}
+var btnSaveText = document.getElementById("btnSaveText");
+function saveKnowledgeText(){
+  var lines = [];
+  lines.push("# ================================================");
+  lines.push("# 知识图谱可导入文本（由 generate_kg_html.py 导出）");
+  lines.push("# 说明：本文件可被直接加载并重新生成知识图谱。");
+  lines.push("# 行格式：Ln ; 节点名称 [; 资源]   或   主体 ; 关系 ; 客体");
+  lines.push("# 注意：请保留 [SPLIT_CHAR]/[SOURCE]/[TITLE]/[NODES]/[层级关系-包含]/");
+  lines.push("#       [跨模块技术关联]/[编辑记录-增删关系]/[数据统计] 等段标记。");
+  lines.push("# ================================================");
+  lines.push("");
+  lines.push("[SPLIT_CHAR]");
+  lines.push(SPLIT_CHAR);
+  lines.push("");
+  var fnpath = (FNPATH_MAP && (FNPATH_MAP[""] || FNPATH_MAP["default"])) || "";
+  lines.push("[SOURCE]");
+  lines.push(fnpath || "（未设置）");
+  lines.push("");
+  lines.push("[TITLE]");
+  lines.push("【计算机视觉基础】知识图谱(20260915)" || "（未设置）");
+  lines.push("");
+  lines.push("[NODES]");
+  var byCat = {};
+  NODES.forEach(function(n){ (byCat[n.category] = byCat[n.category] || []).push(n); });
+  var maxCat = Math.max.apply(null, Object.keys(byCat).map(Number)) || 0;
+  for(var lv = 0; lv <= maxCat; lv++){
+    (byCat[lv] || []).forEach(function(n){
+      var res = n.resource ? ("; " + n.resource) : "";
+      lines.push("L" + lv + "; " + n.name + res);
+    });
+  }
+  lines.push("");
+  lines.push("[层级关系-包含]");
+  var containOut = {};
+  LINKS.forEach(function(l){
+    if((l.relation || "").replace(/\s/g, "").indexOf("包含") >= 0){
+      (containOut[l.source] = containOut[l.source] || []).push(l.target);
+    }
+  });
+  Object.keys(containOut).forEach(function(pid){
+    var pname = dataById[pid] ? dataById[pid].name : pid;
+    var kids = containOut[pid].map(function(cid){ return dataById[cid] ? dataById[cid].name : cid; }).join(" | ");
+    lines.push(pname + "; 包含; " + kids);
+  });
+  lines.push("");
+  var cross = [];
+  LINKS.forEach(function(l){
+    if((l.relation || "").replace(/\s/g, "").indexOf("包含") < 0){
+      var sn = dataById[l.source] ? dataById[l.source].name : l.source;
+      var tn = dataById[l.target] ? dataById[l.target].name : l.target;
+      cross.push({ s:sn, r:l.relation, t:tn });
+    }
+  });
+  if(cross.length){
+    lines.push("[跨模块技术关联]");
+    cross.forEach(function(c){ lines.push(c.s + "; " + c.r + "; " + c.t); });
+    lines.push("");
+  }
+  var added = [], removed = [];
+  editHistory.forEach(function(h){
+    var sn = dataById[h.source] ? dataById[h.source].name : h.source;
+    var tn = dataById[h.target] ? dataById[h.target].name : h.target;
+    var tag = sn + "; " + h.relation + "; " + tn;
+    if(h.type === "add") added.push(tag);
+    else if(h.type === "remove") removed.push(tag);
+  });
+  lines.push("[编辑记录-增删关系]");
+  added.forEach(function(t){ lines.push("+ " + t); });
+  removed.forEach(function(t){ lines.push("- " + t); });
+  lines.push("");
+  var cnt = {};
+  NODES.forEach(function(n){ cnt[n.category] = (cnt[n.category] || 0) + 1; });
+  var containCount = 0, crossCount = 0;
+  LINKS.forEach(function(l){
+    if((l.relation || "").replace(/\s/g, "").indexOf("包含") >= 0) containCount++;
+    else crossCount++;
+  });
+  lines.push("### 数据统计 ###");
+  lines.push("[数据统计]");
+  lines.push("标题: " + ("【计算机视觉基础】知识图谱(20260915)" || ""));
+  lines.push("来源数据文件: " + (SRC_NAME || "（未知）"));
+  lines.push("节点总数: " + NODES.length);
+  lines.push("关系总数: " + LINKS.length);
+  lines.push("  其中 包含关系: " + containCount);
+  lines.push("  其中 跨模块技术关联: " + crossCount);
+  lines.push("最大层级: " + maxCat + " 级（0=核心）");
+  for(var lv = 0; lv <= maxCat; lv++){
+    lines.push("  " + lv + "级(" + catName(lv) + "): " + (cnt[lv] || 0) + "个");
+  }
+  lines.push("编辑变更: 新增关系 " + added.length + " 条 / 删除关系 " + removed.length + " 条");
+  lines.push("### END ###");
+  var text = lines.join("\n");
+  var blob = new Blob([text], { type:"text/plain;charset=utf-8" });
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement("a");
+  a.href = url;
+  a.download = "knowledge_text_edited.txt";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast("💾 已保存知识文本（含 " + added.length + " 条新增 / " + removed.length + " 条删除关系）", 2600);
+}
+if(btnSaveText){ btnSaveText.addEventListener("click", saveKnowledgeText); }
+var btnRestorePanels = document.getElementById("btnRestorePanels");
+function restoreAllFloatPanels(){
+    var panelIds = ["cmdPanel","levelPanel","fontPanel","infoPanel","tipPanel"];
+    panelIds.forEach(function(pid){
+        var p = document.getElementById(pid);
+        if(p){
+            p.style.display = "flex";
+            var body = p.querySelector(".fp-body");
+            if(body) body.style.display = "";
+            var minBtn = p.querySelector(".fp-min");
+            if(minBtn) minBtn.textContent = "－";
+        }
+    });
+    showToast("✅ 已恢复全部浮动窗体",1200);
+}
+if(btnRestorePanels){ btnRestorePanels.addEventListener("click", restoreAllFloatPanels); }
+function makePanelDraggable(panelId, headerId){
+  var panel  = document.getElementById(panelId);
+  var header = document.getElementById(headerId);
+  if(!panel || !header) return;
+  var rect = panel.getBoundingClientRect();
+  panel.style.left = rect.left + "px";
+  panel.style.top  = rect.top  + "px";
+  panel.style.right = "auto";
+  panel.style.bottom = "auto";
+  var drag = null;
+  header.addEventListener("mousedown", function(e){
+    if(e.target.classList.contains("fp-min") || e.target.classList.contains("fp-close")) return;
+    drag = { sx:e.clientX, sy:e.clientY, ox:panel.offsetLeft, oy:panel.offsetTop };
+    document.body.style.userSelect = "none";
+  });
+  document.addEventListener("mousemove", function(e){
+    if(!drag) return;
+    var nx = Math.min(Math.max(drag.ox + (e.clientX - drag.sx), 0), window.innerWidth  - 40);
+    var ny = Math.min(Math.max(drag.oy + (e.clientY - drag.sy), 0), window.innerHeight - 20);
+    panel.style.left = nx + "px"; panel.style.top = ny + "px";
+  });
+  document.addEventListener("mouseup", function(){ drag = null; document.body.style.userSelect = ""; });
+  var body = panel.querySelector(".fp-body");
+  var minBtn = header.querySelector(".fp-min");
+  var closeBtn = header.querySelector(".fp-close");
+  if(closeBtn){
+      closeBtn.addEventListener("click",function(e){
+          e.stopPropagation();
+          panel.style.display = "none";
+      });
+  }
+  function toggleMin(){
+    if(!body) return;
+    var collapsed = body.style.display === "none";
+    body.style.display = collapsed ? "" : "none";
+    if(minBtn){ minBtn.textContent = collapsed ? "－" : "＋"; }
+  }
+  if(minBtn){ minBtn.addEventListener("click", function(e){ e.stopPropagation(); toggleMin(); }); }
+  header.addEventListener("dblclick", function(){
+    if(event && event.target && (event.target.classList.contains("fp-min") || event.target.classList.contains("fp-close"))) return;
+    toggleMin();
+  });
+}
+document.getElementById("btnRestorePanels").addEventListener("click", restoreAllFloatPanels);
+makePanelDraggable("cmdPanel",    "cmdHeader");
+makePanelDraggable("fontPanel",   "fontHeader");
+makePanelDraggable("infoPanel",   "infoHeader");
+makePanelDraggable("levelPanel",  "levelHeader");
+makePanelDraggable("tipPanel",    "tipHeader");
+
+/* ========== 层级筛选 buildLevelBar ========== */
+function buildLevelBar(){
+  var barDom = document.getElementById("levelBar");
+  if(!barDom) return;
+  barDom.innerHTML = "";
+  var maxCat = categories.length - 1;
+  for(var i=0;i<=maxCat;i++){
+    var btn = document.createElement("button");
+    btn.className = "lb-btn";
+    btn.dataset.lv = String(i);
+    var dot = document.createElement("span");
+    dot.className = "lb-dot";
+    dot.style.background = categories[i].itemStyle.color;
+    btn.appendChild(dot);
+    btn.appendChild(document.createTextNode(" "+catName(i)));
+    (function(lv){
+      btn.addEventListener("click",function(){
+        if(!levelSel) levelSel = new Set();
+        if(levelSel.has(lv)){
+          levelSel.delete(lv);
+        }else{
+          levelSel.add(lv);
+        }
+        refreshLevelBar();
+        applyHighlight();
+      });
+    })(i);
+    barDom.appendChild(btn);
+  }
+  var clearBtn = document.createElement("button");
+  clearBtn.className = "lb-btn lb-clear";
+  clearBtn.textContent = "全部清除筛选";
+  clearBtn.addEventListener("click",function(){
+    levelSel = null;
+    refreshLevelBar();
+    applyHighlight();
+  });
+  barDom.appendChild(clearBtn);
+  refreshLevelBar();
+}
+function refreshLevelBar(){
+  var barDom = document.getElementById("levelBar");
+  if(!barDom) return;
+  var btns = barDom.querySelectorAll(".lb-btn:not(.lb-clear)");
+  btns.forEach(function(b){
+    var lv = Number(b.dataset.lv);
+    if(levelSel && levelSel.has(lv)){
+      b.classList.add("active");
+    }else{
+      b.classList.remove("active");
+    }
+  });
+}
+</script>
+</body>
+</html>
