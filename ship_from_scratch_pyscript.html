@@ -1,90 +1,13 @@
 <!DOCTYPE html>
-<!-- ↑ 文档声明：告诉浏览器"这是 HTML5 页面"，必须是文件第一行 -->
-
 <html lang="zh-CN">
-<!-- ↑ 整个网页的根标签；lang 告诉浏览器内容是中文 -->
-
 <head>
-<!-- ↑ <head> 是"说明书区"：放给浏览器看的配置信息，用户看不到 -->
-<meta charset="UTF-8">
-<!-- ↑ 字符编码声明：不用这句，页面里的中文可能显示成乱码 -->
-
-<title>从零造一艘船（PyScript版 - Python写网页）</title>
-<!-- ↑ 浏览器标签页上显示的标题文字 -->
-
-<!-- ==================== PyScript 相关配置 ==================== -->
-<!-- ↓ 引入 PyScript 的核心 JS（必须） -->
-<script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
-<!-- ↑ 加载完成后，浏览器就能执行 <script type="py"> 里的 Python 代码了 -->
-<!-- ↑ PyScript 底层用 WebAssembly 运行 CPython，性能接近原生 Python -->
-
-<style>
-/* ↑ <style> 区：写 CSS（页面的"装修"），只管好看，不管逻辑 */
-
-  body { margin:0; background:#0a0e18; color:#ccc; font-family:"Microsoft YaHei", sans-serif; overflow:hidden; }
-  /* ↑ body = 页面主体。margin:0 去掉默认白边；background 深蓝黑背景；
-       color 文字默认浅灰；font-family 用微软雅黑字体；
-       overflow:hidden 禁止出现滚动条（3D 画面占满全屏） */
-
-  #tip { position:fixed; top:10px; left:10px; padding:10px 14px;
-         background:rgba(0,0,0,.6); border:1px solid #345; border-radius:8px; font-size:13px; }
-  /* ↑ #tip 选中 HTML 里 id="tip" 的那个元素（井号=id选择器）；
-       position:fixed = 固定在屏幕左上角，不随内容滚动；
-       rgba(0,0,0,.6) = 半透明黑色背景；border-radius = 圆角 */
-
-  #bar { position:fixed; bottom:10px; left:10px; font-size:13px; }
-  /* ↑ 底部工具条，固定在屏幕左下角 */
-  
-  
-
-  button { font-size:13px; padding:6px 14px; border-radius:6px;
-           border:1px solid #345; background:#16233a; color:#cfe4ff; cursor:pointer; }
-  /* ↑ 页面上所有 <button> 的统一样式：深蓝底、浅蓝字、圆角；
-       cursor:pointer = 鼠标移上去变成"小手"形状 */
-
-  /* PyScript 加载时的提示文字样式 */
-  .loading { color:#7ec8e3; font-size:14px; }
-</style>
+    <meta charset="UTF-8">
+    <title>从零造一艘船（PyScript极简版）</title>
+    <script type="module" src="https://pyscript.net/releases/2024.1.1/core.js"></script>
+    <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
 </head>
-
 <body>
-<!-- ↑ <body> 是"内容区"：这里的东西用户才能看到 -->
-
-<div id="tip">
-<!-- ↑ <div> = 一个矩形容器（盒子），用来装一段内容；id="tip" 给它起名 -->
-🚀 我的飞船（PyScript版 - 用Python写的！）<br>
-<!-- ↑ 普通文字；<br> = 换行 -->
-<span style="color:#7ec8e3">想改形状？去代码里改 SHIP 数据，刷新页面即可</span>
-<!-- ↑ <span> = 行内容器，只包住一段文字；style 属性 = 直接给这一个标签写样式 -->
-</div>
-
-<div id="bar">
-  <label><input type="checkbox" id="auto" checked> 自动旋转</label>
-  <!-- ↑ <input type="checkbox"> = 复选框；checked 表示默认勾上；
-         <label> 包住它，这样点"自动旋转"四个字也能勾选；id="auto" 供 Python 读取勾选状态 -->
-  <button id="exportBtn">导出为 JSON 文件</button>
-  <!-- ↑ 按钮；这里用 id 而不用 onclick，因为在 PyScript 里用事件绑定更优雅 -->
-  <span style="color:#567">（拖动=旋转 滚轮=缩放）</span>
-</div>
-
-<!-- ==================== 引入 Three.js 库 ==================== -->
-<!-- ↓ 这个 script 引入 Three.js 库：src=从 unpkg 网站下载 0.149.0 版本 -->
-<!-- ↓ 相当于 Python 的 import；加载完成后，全局就多了一个 THREE 对象可用 -->
-<!-- ↓ 必须放在自己代码的前面，否则下面用 THREE 时它还不存在 -->
-<script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
-
-<!-- ↓ 加载提示：PyScript 初始化期间显示 -->
-<div id="loading" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);color:#7ec8e3;font-size:18px;z-index:999;">
-  ⏳ 正在加载 PyScript 和 Three.js，请稍候...
-</div>
-
-<!-- ==================== PyScript Python 代码区域 ==================== -->
-<!-- ↓ src 引用外部 .py 文件，PyScript 会自动加载并执行 -->
-<!-- ↓ 好处：.py 文件有完整的 Python 语法高亮和智能提示 -->
-<!-- ↓ 底层原理：浏览器下载 PyScript → 加载 Pyodide（WebAssembly版Python）→ 获取 ship.py 并执行 -->
-<script type="py" src="./ship.py"></script>
-<!-- ↑ PyScript 区域结束 -->
-
+    <!-- 页面完全由 Python 动态创建，HTML 只保留骨架 -->
+    <script type="py" src="./ship.py"></script>
 </body>
 </html>
-<!-- ↑ 整个 HTML 文件结束 -->

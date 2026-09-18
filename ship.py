@@ -43,6 +43,71 @@ lastX = 0
 lastY = 0
 
 # ====================================================================
+# 第 0 步：用 Python 动态创建 UI 元素（替代 HTML 里的标签）
+# ====================================================================
+
+def create_ui():
+    """用 Python 代码创建页面上的所有 UI 元素"""
+
+    # ↓ 创建左上角提示框
+    tip = document.createElement("div")
+    tip.id = "tip"
+    tip.innerHTML = """
+        🚀 我的飞船（PyScript版 - 用Python写的！）<br>
+        <span style="color:#7ec8e3">想改形状？去代码里改 SHIP 数据，刷新页面即可</span>
+    """
+    tip.style.cssText = """
+        position:fixed; top:10px; left:10px; padding:10px 14px;
+        background:rgba(0,0,0,.6); border:1px solid #345;
+        border-radius:8px; font-size:13px;
+    """
+    document.body.appendChild(tip)
+
+    # ↓ 创建左下角工具条
+    bar = document.createElement("div")
+    bar.id = "bar"
+    bar.style.cssText = "position:fixed; bottom:10px; left:10px; font-size:13px;"
+
+    # 复选框 + 标签
+    label = document.createElement("label")
+    checkbox = document.createElement("input")
+    checkbox.type = "checkbox"
+    checkbox.id = "auto"
+    checkbox.checked = True
+    label.appendChild(checkbox)
+    label.appendChild(document.createTextNode(" 自动旋转"))
+    bar.appendChild(label)
+
+    # 导出按钮
+    btn = document.createElement("button")
+    btn.id = "exportBtn"
+    btn.textContent = "导出为 JSON 文件"
+    btn.style.cssText = """
+        font-size:13px; padding:6px 14px; border-radius:6px;
+        border:1px solid #345; background:#16233a; color:#cfe4ff; cursor:pointer;
+    """
+    bar.appendChild(btn)
+
+    # 操作提示文字
+    hint = document.createElement("span")
+    hint.style.color = "#567"
+    hint.textContent = "（拖动=旋转 滚轮=缩放）"
+    bar.appendChild(hint)
+
+    document.body.appendChild(bar)
+
+    # ↓ 创建居中加载提示
+    loading = document.createElement("div")
+    loading.id = "loading"
+    loading.textContent = "⏳ 正在加载 PyScript 和 Three.js，请稍候..."
+    loading.style.cssText = """
+        position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+        color:#7ec8e3; font-size:18px; z-index:999;
+    """
+    document.body.appendChild(loading)
+
+
+# ====================================================================
 # 第 1 步：自己"捏"数据（和原版完全一样，只是用 Python 语法）
 # --------------------------------------------------------------------
 # 这里用 Python 的字典和列表来定义数据结构
@@ -309,7 +374,8 @@ def main():
     init_scene()
 
 
-# 启动主入口
+# 先创建 UI，再启动主入口
+create_ui()
 main()
 
 # ====================================================================
