@@ -1549,9 +1549,9 @@ chart.on("dblclick", function(params){
     }
     return dirs.filter(function(dir, index, list){ return dir && list.indexOf(dir) === index; });
   }
-  function matchFilesToNodes(allFiles){
+  async function matchFilesToNodes(allFiles){
     var count = 0;
-    NODES.forEach(function(n){
+    for(const n of NODES){
       var dirs = relativeNodeDirs(n);
       var matched = allFiles.filter(function(f){
         var filePath = normSep(f.path);
@@ -1563,15 +1563,18 @@ chart.on("dblclick", function(params){
         });
       });
       if(matched.length){
-        n._dir_files = matched.map(function(f){
-          var absPath = String(authorizedRootPath).replace(/[\\/]+$/g, "") + "\\" + f.path.replace(/\//g,"\\");
-          return {name: f.name, url: "file:///" + encodeURI(absPath.replace(/\\/g,"/"))};
-        });
+        n._dir_files = await Promise.all(matched.map(async function(f){
+          // A directory handle does not expose its absolute filesystem path. Use a
+          // browser-owned object URL so links open the file selected by the user,
+          // instead of reconstructing a stale file:/// URL from the old path.
+          var file = await f.handle.getFile();
+          return {name: f.name, url: URL.createObjectURL(file)};
+        }));
         count += matched.length;
       }else{
         n._dir_files = [];
       }
-    });
+    }
     return count;
   }
   async function authorizeAndSync(){
@@ -1623,7 +1626,7 @@ chart.on("dblclick", function(params){
       // 扫描并匹配
       showToast("正在扫描资源目录…", 1500);
       var allFiles = await scanDir(authorizedRoot, "");
-      var matched = matchFilesToNodes(allFiles);
+      var matched = await matchFilesToNodes(allFiles);
       try{ rebuildGraph(); }catch(e){}
       showToast("✅ 授权成功！扫描 " + allFiles.length + " 个文件，匹配 " + matched + " 个节点资源", 3000);
       addStudyLog("authorize_dir", {fileCount: allFiles.length, matchedCount: matched, rootPath: newPath});
