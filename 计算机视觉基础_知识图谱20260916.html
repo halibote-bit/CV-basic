@@ -253,8 +253,8 @@
       <button id="btnSaveText" title="将当前图谱(含增删关系)保存为知识文本">💾 知识点文本保存</button>
     </div>
     <div class="fp-row">
-      <button id="btnAuthorizeDir" title="请选择 SOURCE 资源根目录，授权后每次悬停重新扫描">授权资源目录</button>
-      <button id="btnRepath" title="🔀路径重置：批量替换资源路径前缀">🔀 路径重置</button>
+      <button id="btnAuthorizeDir" title="选择资源目录并自动同步路径、扫描资源">授权并同步资源目录</button>
+      <button id="btnRepath" title="选择资源目录并自动同步路径、扫描资源">🔀 路径重置</button>
     </div>
     <div class="fp-row">
       <button class="ghost" id="btnClearSel" title="清除已选节点">取消选择</button>
@@ -1460,15 +1460,25 @@ chart.on("dblclick", function(params){
     overlay.classList.remove("active");
   }
   function normSep(s){
-    return String(s||"").replace(/\//g,"\\");
+    return String(s||"").trim().replace(/\//g,"\\").replace(/\\+/g,"\\").replace(/[\\]+$/g,"").toLowerCase();
   }
   function prefixReplace(str,oldPre,newPre){
     if(!str) return str;
-    let s = normSep(str);
+    let raw = String(str);
+    let urlPrefix = "";
+    let pathValue = raw;
+    if(/^file:\/\//i.test(pathValue)){
+      urlPrefix = pathValue.slice(0, 8);
+      pathValue = pathValue.slice(8);
+    }
+    let s = normSep(pathValue);
     let o = normSep(oldPre);
-    let n = normSep(newPre);
-    if(s.startsWith(o)){
-      return n + s.slice(o.length);
+    let n = String(newPre||"").trim().replace(/\//g,"\\").replace(/\\+/g,"\\").replace(/[\\]+$/g,"");
+    if(s === o){
+      return urlPrefix + n;
+    }
+    if(s.startsWith(o + "\\")){
+      return urlPrefix + n + pathValue.slice(String(oldPre).trim().replace(/[\\]+$/g,"").length);
     }
     return str;
   }
@@ -1501,13 +1511,13 @@ chart.on("dblclick", function(params){
     resEl.textContent="✅替换完成：_virtual_dir_path修改"+cntDir+"处；file url修改"+cntUrl+"处。";
     showToast("路径替换完成",1800);
   }
-  var elBtnRepath = document.getElementById("btnRepath");
-  if(elBtnRepath){ elBtnRepath.addEventListener("click",openRepath); }
 /* ============ 授权资源目录按钮 ============ */
 (function bindAuthorizeDir(){
   var btn = document.getElementById("btnAuthorizeDir");
+  var repathBtn = document.getElementById("btnRepath");
   if(!btn) return;
   var authorizedRoot = null;
+  var authorizedRootPath = "";
   // 递归扫描目录，收集文件列表
   async function scanDir(dirHandle, pathPrefix){
     var files = [];
@@ -1523,24 +1533,50 @@ chart.on("dblclick", function(params){
     return files;
   }
   // 将扫描到的文件匹配到各节点的 _virtual_dir_path
+  function pathToSegments(value){
+    return normSep(value).split("\\").filter(Boolean);
+  }
+  function relativeNodeDirs(node){
+    var dirs = [];
+    var root = normSep(authorizedRootPath);
+    var nodePath = normSep(node._virtual_dir_path || "");
+    if(root && (nodePath === root || nodePath.startsWith(root + "\\"))){
+      dirs.push(nodePath.slice(root.length).replace(/^\\+/, ""));
+    }
+    var ancestors = (node._ancestor_names || []).join("\\");
+    if(ancestors) dirs.push(normSep(ancestors));
+    var rootName = pathToSegments(node._ancestor_names && node._ancestor_names[0])[0];
+    if(rootName && ancestors.toLowerCase().startsWith(rootName.toLowerCase() + "\\")){
+      dirs.push(normSep(ancestors.slice(rootName.length)));
+    }
+    return dirs.filter(function(dir, index, list){ return dir && list.indexOf(dir) === index; });
+  }
   function matchFilesToNodes(allFiles){
     var count = 0;
     NODES.forEach(function(n){
-      var vpath = (n._virtual_dir_path || "").replace(/\\/g, "/").toLowerCase();
-      if(!vpath) return;
+      var dirs = relativeNodeDirs(n);
       var matched = allFiles.filter(function(f){
-        return f.path.toLowerCase().indexOf(vpath) === 0;
+        var filePath = normSep(f.path);
+        return dirs.some(function(dir){
+          var normalizedDir = normSep(dir);
+          return normalizedDir
+            ? filePath.startsWith(normalizedDir + "\\")
+            : filePath.indexOf("\\") === -1;
+        });
       });
-      if(matched.length > 0){
+      if(matched.length){
         n._dir_files = matched.map(function(f){
-          return {name: f.name, url: "file:///" + f.path.replace(/ /g, "%20")};
+          var absPath = String(authorizedRootPath).replace(/[\\/]+$/g, "") + "\\" + f.path.replace(/\//g,"\\");
+          return {name: f.name, url: "file:///" + encodeURI(absPath.replace(/\\/g,"/"))};
         });
         count += matched.length;
+      }else{
+        n._dir_files = [];
       }
     });
     return count;
   }
-  btn.addEventListener("click", async function(){
+  async function authorizeAndSync(){
     try{
       if(!window.showDirectoryPicker){
         showToast("当前浏览器不支持目录授权API，请使用Chrome/Edge 86+", 3500);
@@ -1550,12 +1586,59 @@ chart.on("dblclick", function(params){
         id: "kg-resource-root",
         mode: "read"
       });
+      // 自动获取核心节点的旧路径
+      var coreNode = NODES.find(function(n){ return n.id === "m0"; });
+      var oldPath = getCorePath();
+      if(coreNode && authorizedRoot.name === coreNode.name){
+        oldPath = coreNode._virtual_dir_path;
+      }
+      if(!oldPath){
+        showToast("⚠️未找到核心节点路径，请先在图谱中设置", 2500);
+        return;
+      }
+      // 只需输入一次新路径
+      var newPath = prompt(
+        "请输入新资源目录的完整路径：\n\n" +
+        "旧路径（自动获取）：" + oldPath + "\n\n" +
+        "新路径（请粘贴或输入）：",
+        ""
+      );
+      if(newPath === null){
+        showToast("已取消", 1500);
+        return;
+      }
+      newPath = newPath.trim().replace(/[/\\]+$/, "");
+      if(!newPath){
+        showToast("路径不能为空", 2000);
+        return;
+      }
+      authorizedRootPath = newPath.replace(/[\\/]+$/g, "");
+      // 自动执行路径替换
+      if(!oldPath.endsWith("\\")) oldPath += "\\";
+      if(!newPath.endsWith("\\")) newPath += "\\";
+      var cntDir = 0, cntUrl = 0;
+      NODES.forEach(function(n){
+        if(n._virtual_dir_path){
+          var nv = prefixReplace(n._virtual_dir_path, oldPath, newPath);
+          if(nv !== n._virtual_dir_path){ n._virtual_dir_path = nv; cntDir++; }
+        }
+        if(Array.isArray(n._dir_files)){
+          n._dir_files.forEach(function(fobj){
+            if(fobj.url){
+              var nu = prefixReplace(fobj.url, oldPath, newPath);
+              if(nu !== fobj.url){ fobj.url = nu; cntUrl++; }
+            }
+          });
+        }
+      });
+      showToast("路径替换完成：" + cntDir + " 处目录，" + cntUrl + " 处链接", 2000);
+      // 扫描并匹配
       showToast("正在扫描资源目录…", 1500);
       var allFiles = await scanDir(authorizedRoot, "");
       var matched = matchFilesToNodes(allFiles);
       try{ rebuildGraph(); }catch(e){}
-      showToast("授权成功：扫描到 " + allFiles.length + " 个文件，匹配节点资源 " + matched + " 个", 3000);
-      addStudyLog("authorize_dir", {fileCount: allFiles.length, matchedCount: matched});
+      showToast("✅ 授权成功！扫描 " + allFiles.length + " 个文件，匹配 " + matched + " 个节点资源", 3000);
+      addStudyLog("authorize_dir", {fileCount: allFiles.length, matchedCount: matched, rootPath: newPath});
     }catch(err){
       if(err.name === "AbortError"){
         showToast("已取消目录选择", 1500);
@@ -1563,7 +1646,9 @@ chart.on("dblclick", function(params){
         showToast("授权失败：" + err.message, 3000);
       }
     }
-  });
+  }
+  btn.addEventListener("click", authorizeAndSync);
+  if(repathBtn){ repathBtn.addEventListener("click", authorizeAndSync); }
 })();
   document.getElementById("repathBtnRun").addEventListener("click",doRepath);
   document.getElementById("repathBtnAuto").addEventListener("click",function(){
