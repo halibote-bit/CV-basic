@@ -42,6 +42,12 @@ dragging = False
 lastX = 0
 lastY = 0
 
+# 触摸事件相关变量
+touching = False
+lastTouchX = 0
+lastTouchY = 0
+lastPinchDist = 0
+
 # ====================================================================
 # 第 0 步：用 Python 动态创建 UI 元素（替代 HTML 里的标签）
 # ====================================================================
@@ -91,7 +97,7 @@ def create_ui():
     # 操作提示文字
     hint = document.createElement("span")
     hint.style.color = "#567"
-    hint.textContent = "（拖动=旋转 滚轮=缩放）"
+    hint.textContent = "（拖动=旋转 滚轮=缩放 / 手机：单指拖动 双指缩放）"
     bar.appendChild(hint)
 
     document.body.appendChild(bar)
@@ -237,11 +243,21 @@ def init_scene():
     export_proxy = create_proxy(export_json)
     animate_proxy = create_proxy(animate)
 
+    # ↓ 触摸事件代理（手机端交互）
+    touchstart_proxy = create_proxy(on_touchstart)
+    touchmove_proxy = create_proxy(on_touchmove)
+    touchend_proxy = create_proxy(on_touchend)
+
     # ↓ 绑定事件到 Canvas
     renderer.domElement.addEventListener("mousedown", mousedown_proxy)
     window.addEventListener("mousemove", mousemove_proxy)
     window.addEventListener("mouseup", mouseup_proxy)
     renderer.domElement.addEventListener("wheel", wheel_proxy)
+
+    # ↓ 绑定触摸事件（手机端）
+    renderer.domElement.addEventListener("touchstart", touchstart_proxy)
+    window.addEventListener("touchmove", touchmove_proxy)
+    window.addEventListener("touchend", touchend_proxy)
 
     # ↓ 绑定导出按钮
     document.getElementById("exportBtn").addEventListener("click", export_proxy)
@@ -302,6 +318,79 @@ def on_wheel(event):
         dist *= 1.1
     else:
         dist *= 0.9
+
+
+# ====================================================================
+# 第 4.5 步：触摸事件支持（手机端交互）
+# 原理：用触摸事件模拟鼠标事件，单指拖动=旋转，双指捏合=缩放
+# ====================================================================
+
+def on_touchstart(event):
+    """触摸开始事件处理函数"""
+    global touching, lastTouchX, lastTouchY, lastPinchDist
+
+    # event.touches 存储所有触摸点
+    if len(event.touches) == 1:
+        # 单指触摸：开始拖动旋转
+        touching = True
+        lastTouchX = event.touches[0].clientX
+        lastTouchY = event.touches[0].clientY
+    elif len(event.touches) == 2:
+        # 双指触摸：准备缩放
+        touching = False
+        dx = event.touches[0].clientX - event.touches[1].clientX
+        dy = event.touches[0].clientY - event.touches[1].clientY
+        lastPinchDist = math.sqrt(dx * dx + dy * dy)
+        # ↑ 计算两指距离，用于判断是张开还是捏合
+
+
+def on_touchmove(event):
+    """触摸移动事件处理函数"""
+    global yaw, pitch, lastTouchX, lastTouchY, touching, lastPinchDist, dist
+
+    if len(event.touches) == 1 and touching:
+        # 单指移动：实现旋转（和鼠标拖动逻辑完全一样）
+        x = event.touches[0].clientX
+        y = event.touches[0].clientY
+
+        delta_x = x - lastTouchX
+        delta_y = y - lastTouchY
+
+        yaw += delta_x * 0.01
+        pitch += delta_y * 0.01
+
+        # 限制 pitch 角度范围
+        if pitch > 1.4:
+            pitch = 1.4
+        elif pitch < -1.4:
+            pitch = -1.4
+
+        lastTouchX = x
+        lastTouchY = y
+
+    elif len(event.touches) == 2:
+        # 双指移动：实现缩放（pinch 手势）
+        dx = event.touches[0].clientX - event.touches[1].clientX
+        dy = event.touches[0].clientY - event.touches[1].clientY
+        pinchDist = math.sqrt(dx * dx + dy * dy)
+
+        if lastPinchDist > 0:
+            # 如果距离变大了（双指张开），就缩小（拉近）
+            # 如果距离变小了（双指捏合），就放大（拉远）
+            if pinchDist > lastPinchDist:
+                dist *= 0.95
+            else:
+                dist *= 1.05
+
+        lastPinchDist = pinchDist
+
+
+def on_touchend(event):
+    """触摸结束事件处理函数"""
+    global touching, lastPinchDist
+    touching = False
+    lastPinchDist = 0
+    # ↑ 手指离开屏幕：结束触摸状态，重置缩放距离
 
 
 def export_json(event):

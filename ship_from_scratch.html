@@ -53,7 +53,7 @@
          <label> 包住它，这样点"自动旋转"四个字也能勾选；id="auto" 供 JS 读取勾选状态 -->
   <button onclick="exportJSON()">导出为 JSON 文件</button>
   <!-- ↑ 按钮；onclick = 点击时执行哪个 JS 函数（这里是我们后面定义的 exportJSON） -->
-  <span style="color:#567">（拖动=旋转 滚轮=缩放）</span>
+  <span style="color:#567">（拖动=旋转 滚轮=缩放 / 手机：单指拖动 双指缩放）</span>
 </div>
 <!-- 注意：3D 画面不需要写任何标签，JS 会自己创建一块"画布"塞进页面 -->
 
@@ -211,6 +211,73 @@ window.onmouseup = () => dragging = false;
 renderer.domElement.onwheel = e => dist *= e.deltaY > 0 ? 1.1 : 0.9;
 // ↑ 滚轮事件：deltaY>0 表示向后滚（拉远）；三目运算符"条件?A:B"选放大或缩小
 // dist *= 1.1 是"距离变为其 1.1 倍"的简写
+
+/* ====================================================================
+   第 4.5 步：触摸事件支持（手机端交互）
+   原理：用触摸事件模拟鼠标事件，单指拖动=旋转，双指捏合=缩放
+   ==================================================================== */
+let touching = false, lastTouchX = 0, lastTouchY = 0;
+// ↑ touching = 当前是否正用手指在触摸；lastTouchX/Y = 上一次触摸的位置
+
+renderer.domElement.ontouchstart = e => {
+  // ↑ 手指碰到屏幕时触发；e.touches 数组存储所有触摸点
+  if (e.touches.length === 1) {
+    // 单指触摸：开始拖动
+    touching = true;
+    lastTouchX = e.touches[0].clientX;
+    lastTouchY = e.touches[0].clientY;
+  } else if (e.touches.length === 2) {
+    // 双指触摸：准备缩放
+    touching = false;
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    lastPinchDist = Math.sqrt(dx * dx + dy * dy);
+    // ↑ 计算两指距离，用于判断是张开还是捏合
+  }
+};
+// ↑ ontouchstart 比 addEventListener 更简洁，和 onmousedown 用法一致
+
+let lastPinchDist = 0;
+// ↑ lastPinchDist 记录上一次双指距离，用于计算缩放比例
+
+window.ontouchmove = e => {
+  // ↑ 手指在屏幕上移动时触发
+
+  if (e.touches.length === 1 && touching) {
+    // 单指移动：实现旋转（和鼠标拖动逻辑完全一样）
+    const x = e.touches[0].clientX;
+    const y = e.touches[0].clientY;
+
+    yaw   += (x - lastTouchX) * 0.01;
+    pitch += (y - lastTouchY) * 0.01;
+    pitch = Math.max(-1.4, Math.min(1.4, pitch));
+
+    lastX = x;
+    lastY = y;
+    lastTouchX = x;
+    lastTouchY = y;
+  } else if (e.touches.length === 2) {
+    // 双指移动：实现缩放（pinch 手势）
+    const dx = e.touches[0].clientX - e.touches[1].clientX;
+    const dy = e.touches[0].clientY - e.touches[1].clientY;
+    const pinchDist = Math.sqrt(dx * dx + dy * dy);
+
+    if (lastPinchDist > 0) {
+      // 如果距离变大了（双指张开），就缩小（拉近）
+      // 如果距离变小了（双指捏合），就放大（拉远）
+      if (pinchDist > lastPinchDist) {
+        dist *= 0.95;
+      } else {
+        dist *= 1.05;
+      }
+    }
+    lastPinchDist = pinchDist;
+  }
+};
+// ↑ passive: false 的问题在 ontouchmove 上不存在，因为它默认可以阻止默认行为
+
+window.ontouchend = () => { touching = false; lastPinchDist = 0; };
+// ↑ 手指离开屏幕：结束触摸状态，重置缩放距离
 
 /* ====================================================================
    第 5 步：导出 JSON —— 反向演示"JSON 文件是怎么来的"
