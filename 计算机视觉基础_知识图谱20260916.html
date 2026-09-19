@@ -256,6 +256,9 @@
       <button id="btnAuthorizeDir" title="选择资源目录并自动同步路径、扫描资源">授权并同步资源目录</button>
     </div>
     <div class="fp-row">
+      <button id="btnLinkHtml" title="选择本HTML文件并授权写入，此后每次编辑都会真正写回文件本身（修改代码里的数据）">📝 关联HTML·编辑写回文件</button>
+    </div>
+    <div class="fp-row">
       <button class="ghost" id="btnClearSel" title="清除已选节点">取消选择</button>
       <button class="ghost" id="btnResetView" title="还原视图（清除节点锁定/节点排列/节点静止）">还原视图</button>
     </div>
@@ -819,6 +822,9 @@ var SPLIT_CHAR = "\";\"";
 var KG_STORE_KEY = "kg_graph_data_v1";
 var kgSkipNextSave = false; // 点击「重置编辑」后跳过保存，避免旧数据被重新写回
 // 基线签名：由本HTML内置的原始数据计算。若教师更新了HTML内置数据，签名不同则自动放弃本地缓存
+// 初始数据快照：用于「重置编辑」时把磁盘上的HTML文件也还原为原始内容
+var KG_ORIGINAL_NODES_JSON = JSON.stringify(NODES);
+var KG_ORIGINAL_LINKS_JSON = JSON.stringify(LINKS);
 var KG_BASELINE = "v1:" + NODES.length + ":" + LINKS.length + ":" + NODES.map(function(n){ return n.name; }).join("¦");
 (function restoreGraphLocal(){
     try{
@@ -835,30 +841,86 @@ var KG_BASELINE = "v1:" + NODES.length + ":" + LINKS.length + ":" + NODES.map(fu
         }
     }catch(e){}
 })();
+function kgSanitizeNodes(){
+    // 深拷贝一份；blob: 临时链接刷新后会失效，保存/写回时还原成 file:/// 路径
+    return NODES.map(function(n){
+        var cp = JSON.parse(JSON.stringify(n));
+        if(Array.isArray(cp._dir_files)){
+            cp._dir_files = cp._dir_files.map(function(f){
+                if(f && typeof f.url === "string" && f.url.indexOf("blob:") === 0){
+                    var dir = String(cp._virtual_dir_path || "").replace(/\\/g, "/").replace(/\/+$/, "");
+                    return { name: f.name, url: "file:///" + dir + "/" + f.name };
+                }
+                return f;
+            });
+        }
+        return cp;
+    });
+}
 function saveGraphLocal(){
     try{
-        // 深拷贝一份；blob: 临时链接刷新后会失效，保存时还原成 file:/// 路径
-        var savedNodes = NODES.map(function(n){
-            var cp = JSON.parse(JSON.stringify(n));
-            if(Array.isArray(cp._dir_files)){
-                cp._dir_files = cp._dir_files.map(function(f){
-                    if(f && typeof f.url === "string" && f.url.indexOf("blob:") === 0){
-                        var dir = String(cp._virtual_dir_path || "").replace(/\\/g, "/").replace(/\/+$/, "");
-                        return { name: f.name, url: "file:///" + dir + "/" + f.name };
-                    }
-                    return f;
-                });
-            }
-            return cp;
-        });
         localStorage.setItem(KG_STORE_KEY, JSON.stringify({
             baseline: KG_BASELINE,
             savedAt: new Date().toISOString(),
-            nodes: savedNodes,
+            nodes: kgSanitizeNodes(),
             links: LINKS
         }));
     }catch(e){
         try{ showToast("⚠️ 图谱本地保存失败：" + (e.message || e), 3000); }catch(e2){}
+    }
+    // 已关联HTML文件且未触发重置时：把编辑结果真正写回HTML文件（修改代码里的数据）
+    if(kgAutoWriteHtml && kgHtmlFileHandle && !kgSkipNextSave){
+        kgWriteChain = kgWriteChain.then(function(){ return kgWriteBackHtml(); });
+    }
+}
+/* =====【编辑写回HTML文件本身（File System Access API）】===== */
+var kgHtmlFileHandle = null; // 关联的HTML文件句柄
+var kgAutoWriteHtml  = false; // 是否自动写回磁盘
+var kgWriteChain     = Promise.resolve(); // 串行化写盘，避免并发写冲突
+async function kgPickHtmlFile(){
+    try{
+        if(!window.showOpenFilePicker){
+            showToast("当前浏览器不支持文件写入API，请使用Chrome/Edge 86+", 3000);
+            return;
+        }
+        var arr = await window.showOpenFilePicker({
+            multiple:false,
+            types:[{ description:"HTML 知识图谱文件", accept:{ "text/html":[".html"] } }]
+        });
+        var handle = arr && arr[0];
+        if(!handle) return;
+        var perm = await handle.queryPermission({mode:"readwrite"});
+        if(perm !== "granted"){ perm = await handle.requestPermission({mode:"readwrite"}); }
+        if(perm !== "granted"){ showToast("⚠️ 未获得文件写入权限", 2500); return; }
+        kgHtmlFileHandle = handle;
+        kgAutoWriteHtml = true;
+        showToast("✅ 已关联 " + handle.name + "：之后每次编辑都会自动写回该文件（刷新页面后需重新关联一次）", 4200);
+    }catch(err){
+        if(err.name !== "AbortError") noteError(err);
+    }
+}
+async function kgWriteBackHtml(nodesJson, linksJson){
+    if(!kgHtmlFileHandle) return false;
+    try{
+        var file = await kgHtmlFileHandle.getFile();
+        var text = await file.text();
+        nodesJson = nodesJson || JSON.stringify(kgSanitizeNodes());
+        linksJson = linksJson || JSON.stringify(LINKS);
+        var newText = text
+            .replace(/^var NODES = .*$/m, "var NODES = " + nodesJson + ";")
+            .replace(/^var LINKS = .*$/m, "var LINKS = " + linksJson + ";");
+        if(newText === text){
+            showToast("⚠️ 未在HTML中定位到 var NODES / var LINKS 数据行，写入中止", 3500);
+            return false;
+        }
+        var writable = await kgHtmlFileHandle.createWritable();
+        await writable.write(new Blob([newText], {type:"text/html"}));
+        await writable.close();
+        console.log("[知识图谱] 编辑已写回HTML文件：" + new Date().toLocaleTimeString());
+        return true;
+    }catch(err){
+        try{ showToast("⚠️ 写回HTML文件失败：" + (err.message || err), 3500); }catch(e2){}
+        return false;
     }
 }
 var SRC_NAME  = "计算机视觉基础_知识图谱20260916.txt";
@@ -1778,13 +1840,23 @@ if(btnExport){ btnExport.addEventListener("click", exportJSON); }
 //【持久化配套】重置编辑：清除localStorage中的图谱编辑缓存并还原初始数据
 var btnResetEdits = document.getElementById("btnResetEdits");
 if(btnResetEdits){
-  btnResetEdits.addEventListener("click", function(){
-    if(!confirm("确定清除浏览器本地保存的图谱编辑（新增/改名/删除节点、关联关系、资源增删、路径重置），并恢复本HTML的初始数据吗？")) return;
+  btnResetEdits.addEventListener("click", async function(){
+    if(!confirm("确定清除本地保存的图谱编辑（新增/改名/删除节点、关联关系、资源增删、路径重置），并恢复本HTML的初始数据吗？")) return;
     kgSkipNextSave = true; // 阻止关闭页面时把旧编辑重新写回
     try{ localStorage.removeItem(KG_STORE_KEY); }catch(e){}
+    // 若已关联HTML文件且文件已被写回过编辑，可选择同时把磁盘文件还原为初始数据
+    if(kgHtmlFileHandle){
+      if(confirm("检测到已关联HTML文件。是否同时把磁盘上的HTML文件也还原为初始数据？\n（文件已包含编辑内容时点“确定”还原；只想清本地缓存则点“取消”）")){
+        var ok = await kgWriteBackHtml(KG_ORIGINAL_NODES_JSON, KG_ORIGINAL_LINKS_JSON);
+        if(!ok){ showToast("⚠️ 文件还原失败，本次仅重置了本地缓存", 2500); }
+      }
+    }
     location.reload();
   });
 }
+//【编辑写回文件】关联HTML文件按钮
+var btnLinkHtml = document.getElementById("btnLinkHtml");
+if(btnLinkHtml){ btnLinkHtml.addEventListener("click", kgPickHtmlFile); }
 if(btnClearSel){
   btnClearSel.addEventListener("click", function(){
     focusedNodeId = null;
