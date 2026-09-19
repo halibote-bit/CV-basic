@@ -254,7 +254,6 @@
     </div>
     <div class="fp-row">
       <button id="btnAuthorizeDir" title="选择资源目录并自动同步路径、扫描资源">授权并同步资源目录</button>
-      <button id="btnRepath" title="选择资源目录并自动同步路径、扫描资源">🔀 路径重置</button>
     </div>
     <div class="fp-row">
       <button class="ghost" id="btnClearSel" title="清除已选节点">取消选择</button>
@@ -1514,7 +1513,6 @@ chart.on("dblclick", function(params){
 /* ============ 授权资源目录按钮 ============ */
 (function bindAuthorizeDir(){
   var btn = document.getElementById("btnAuthorizeDir");
-  var repathBtn = document.getElementById("btnRepath");
   if(!btn) return;
   var authorizedRoot = null;
   var authorizedRootPath = "";
@@ -1596,24 +1594,14 @@ chart.on("dblclick", function(params){
         showToast("⚠️未找到核心节点路径，请先在图谱中设置", 2500);
         return;
       }
-      // 只需输入一次新路径
-      var newPath = prompt(
-        "请输入新资源目录的完整路径：\n\n" +
-        "旧路径（自动获取）：" + oldPath + "\n\n" +
-        "新路径（请粘贴或输入）：",
-        ""
-      );
-      if(newPath === null){
-        showToast("已取消", 1500);
-        return;
-      }
-      newPath = newPath.trim().replace(/[/\\]+$/, "");
+      // 仅保留一次目录选择；直接复用当前已知的旧路径作为同步目标，避免再次弹出目录选择框
+      var newPath = oldPath.trim().replace(/[\\/]+$/, "");
       if(!newPath){
-        showToast("路径不能为空", 2000);
+        showToast("未获取到可同步的旧路径，请先在图谱中设置核心节点路径", 2400);
         return;
       }
-      authorizedRootPath = newPath.replace(/[\\/]+$/g, "");
-      // 自动执行路径替换
+      authorizedRootPath = newPath;
+      // 自动执行路径替换（若旧路径与新路径一致，则为同步授权，无需重复输入）
       if(!oldPath.endsWith("\\")) oldPath += "\\";
       if(!newPath.endsWith("\\")) newPath += "\\";
       var cntDir = 0, cntUrl = 0;
@@ -1647,8 +1635,12 @@ chart.on("dblclick", function(params){
       }
     }
   }
-  btn.addEventListener("click", authorizeAndSync);
-  if(repathBtn){ repathBtn.addEventListener("click", authorizeAndSync); }
+  btn.addEventListener("click", function(){
+    if (document.getElementById("repathOverlay") && document.getElementById("repathOverlay").classList.contains("active")) {
+      document.getElementById("repathOverlay").classList.remove("active");
+    }
+    authorizeAndSync();
+  });
 })();
   document.getElementById("repathBtnRun").addEventListener("click",doRepath);
   document.getElementById("repathBtnAuto").addEventListener("click",function(){
