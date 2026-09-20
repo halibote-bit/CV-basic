@@ -25,24 +25,14 @@ from mycode.xor_image_encrypt import encrypt_and_decrypt as run_xor_encrypt_demo
 
 
 
-# 1. 创建主窗体
-root = tk.Tk()
-root.title("图像处理综合实验平台 —— 2.1.2 窗体与菜单-1")
-root.geometry("980x620")
-
-# 2. 中间的文字显示区: 菜单点了什么, 这里就显示什么
-action_var = tk.StringVar(value="欢迎使用图像处理综合实验平台\n\n请通过上方主菜单选择要运行的功能或示例。")
-label = tk.Label(root, textvariable=action_var, font=("Microsoft YaHei", 12),
-                 justify="left", anchor="nw", padx=24, pady=20)
-label.pack(fill="both", expand=True)
 
 
-# 3. 一个小工具: 把文字显示到窗体中间
+# 1. 一个小工具: 把文字显示到窗体中间
 def show_action(title, detail):
     action_var.set(title + "\n\n" + detail)
 
 
-# 4. 下面每个菜单项对应一个普通函数, 点哪个菜单就运行哪个函数
+# 2. 下面每个菜单项对应一个普通函数, 点哪个菜单就运行哪个函数
 
 # ---- 文件菜单 ----
 def cmd_open():
@@ -165,6 +155,21 @@ def cmd_about():
 
 def cmd_help():
     show_action("帮助", "请按各章菜单选择要运行的示例程序。\n菜单结构:\n文件 | 第2章 | 第3章 | 第4章 | 第5章 | 帮助")
+
+
+
+
+
+# 3. 创建主窗体
+root = tk.Tk()
+root.title("图像处理综合实验平台 —— 2.1.2 窗体与菜单-1")
+root.geometry("980x620")
+
+# 4. 中间的文字显示区: 菜单点了什么, 这里就显示什么
+action_var = tk.StringVar(value="欢迎使用图像处理综合实验平台\n\n请通过上方主菜单选择要运行的功能或示例。")
+label = tk.Label(root, textvariable=action_var, font=("Microsoft YaHei", 12),
+                 justify="left", anchor="nw", padx=24, pady=20)
+label.pack(fill="both", expand=True)
 
 
 # 5. 创建菜单栏(窗口顶部), 再往里面一个一个加菜单
