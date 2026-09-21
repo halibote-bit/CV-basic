@@ -17,8 +17,10 @@ from PIL import Image
 CV03_DIR = Path(__file__).resolve().parents[1]  # CV03 根目录
 IMAGES_DIR = CV03_DIR / "images"                # 图片目录
 ENCRYPT_DIR = IMAGES_DIR / "encrypt"            # 加密相关图片
-IMAGE_PATH = IMAGES_DIR / "shared" / "test.jpg" # 公共素材图片
-KEY_PATH = ENCRYPT_DIR / "xor_key.bmp"
+SHARED_DIR = IMAGES_DIR / "shared"              # 原始图片（统一从这里取）
+IMAGE_PATH = SHARED_DIR / "test.jpg"            # 默认原图
+KEY_PATH = SHARED_DIR / "test.jpg"              # 默认密钥（用原图自身做密钥，便于演示）
+KEY_SAVED_PATH = ENCRYPT_DIR / "xor_key.bmp"        # 调整尺寸后实际写入的密钥
 ENCRYPTED_PATH = ENCRYPT_DIR / "xor_encrypted.bmp"
 DECRYPTED_PATH = ENCRYPT_DIR / "xor_decrypted.bmp"
 
@@ -51,11 +53,18 @@ def notify_saved(message, title="处理完成"):
     root.destroy()
 
 
-def encrypt_and_decrypt(image_path=None, key_path=None):
+def encrypt_and_decrypt(image_path=None, key_path=None, silent=False):
+    # silent=True 时直接用默认路径（从 images/shared 取），不弹窗
     if image_path is None:
-        image_path = choose_image("请选择原图")
+        if silent:
+            image_path = IMAGE_PATH
+        else:
+            image_path = choose_image("请选择原图")
     if key_path is None:
-        key_path = choose_image("请选择密钥图片")
+        if silent:
+            key_path = KEY_PATH
+        else:
+            key_path = choose_image("请选择密钥图片")
     if image_path is None or key_path is None:
         print("没有选择原图或密钥图片，程序结束。")
         return
@@ -72,20 +81,20 @@ def encrypt_and_decrypt(image_path=None, key_path=None):
     decrypted = xor_image(encrypted, key)
 
     ENCRYPT_DIR.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(key).save(KEY_PATH)
+    Image.fromarray(key).save(KEY_SAVED_PATH)
     Image.fromarray(encrypted).save(ENCRYPTED_PATH)
     Image.fromarray(decrypted).save(DECRYPTED_PATH)
 
     same = np.array_equal(original, decrypted)
     print("原图：", image_path)
     print("选择的密钥图：", key_path)
-    print("保存的密钥图：", KEY_PATH)
+    print("保存的密钥图：", KEY_SAVED_PATH)
     print("加密图：", ENCRYPTED_PATH)
     print("解密图：", DECRYPTED_PATH)
     print("解密结果是否与原图完全相同：", same)
     notify_saved(
         "处理完成，生成的文件：\n\n"
-        "1. 保存的密钥图：\n" + str(KEY_PATH.resolve()) + "\n\n"
+        "1. 保存的密钥图：\n" + str(KEY_SAVED_PATH.resolve()) + "\n\n"
         "2. 加密图：\n" + str(ENCRYPTED_PATH.resolve()) + "\n\n"
         "3. 解密图：\n" + str(DECRYPTED_PATH.resolve()) + "\n\n"
         "解密结果与原图完全相同：" + str(same),
@@ -95,4 +104,5 @@ def encrypt_and_decrypt(image_path=None, key_path=None):
 
 
 if __name__ == "__main__":
-    encrypt_and_decrypt()
+    # 默认从 images/shared/test.jpg 取原图和密钥，不弹窗
+    encrypt_and_decrypt(silent=True)

@@ -23,6 +23,8 @@ def move_image(image_array, move_x, move_y):
 
 def run_demo(image_path=None):
     """演示窗口。image_path 不给时弹出对话框选择图片（本演示不生成文件）。"""
+
+
     if image_path is None:
         root = tk.Tk()
         root.withdraw()
@@ -38,6 +40,8 @@ def run_demo(image_path=None):
             return None
         image_path = Path(path)
     image = Image.open(image_path).convert("RGB")
+
+    
     original = np.array(image)
 
     window = tk.Tk()
