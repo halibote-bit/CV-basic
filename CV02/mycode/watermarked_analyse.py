@@ -363,18 +363,96 @@ def extract_watermark_at_level(image_path, level=0, output_path=None, notify=Fal
     return watermark, output_path
 
 
-def run_two_levels(cover_path, levels=(0, 1), extract_each=True, notify=False):
+def embed_watermark_multi_levels(cover_path, levels=(1, 2), watermark=None, output_path=None, notify=False):
+    """把同一份水印同时藏进多个位平面（默认 bit1 + bit2）。原函数逻辑不动，独立新增。"""
+    cover_path = Path(cover_path)
+    cover = np.array(Image.open(cover_path).convert("RGB"), dtype=np.uint8)
+    height, width = cover.shape[:2]
+
+    if watermark is None:
+        watermark = make_watermark((width, height))
+    elif not isinstance(watermark, np.ndarray):
+        watermark = np.array(
+            Image.open(watermark).convert("L").resize((width, height), Image.Resampling.NEAREST)
+        )
+    else:
+        watermark = np.asarray(watermark)
+    if watermark.shape[:2] != (height, width):
+        raise ValueError("水印尺寸必须和载体图片一致，请先缩放水印。")
+
+    bits = (watermark > 127).astype(np.uint8)
+    watermarked = cover.copy()
+    for level in levels:
+        mask = np.uint8(0xFF & ~(1 << level))
+        watermarked = (watermarked & mask) | (bits << level)[:, :, None]
+
+    if output_path is None:
+        output_path = WATERMARK_DIR / (cover_path.stem + "_watermarked_multi.bmp")
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(watermarked).save(output_path)
+
+    print("-" * 64)
+    print(f"合并层位：{[f'bit{lv}' for lv in levels]}   载体：", cover_path.name,
+          "  尺寸：%d x %d" % (width, height))
+    print("含水印图片已保存：", output_path.name)
+    print("藏水印前后 PSNR：%.2f dB（越高越看不出差别）" % psnr(cover, watermarked))
+    if notify:
+        notify_saved("含水印图片已保存到：\n" + str(output_path.resolve()),
+                     "添加水印（多层级合并）完成")
+    return watermarked, output_path
+
+
+def extract_watermark_multi_levels(image_path, levels=(1, 2), output_dir=None, notify=False):
+    """从含水印图中分别提取多个位平面（默认 bit1 + bit2）。原函数逻辑不动，独立新增。"""
+    image_path = Path(image_path)
+    image = np.array(Image.open(image_path).convert("RGB"))
+    if output_dir is None:
+        output_dir = image_path.parent
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    results = []
+    for level in levels:
+        watermark = ((image >> level) & 1) * 255
+        watermark = watermark.astype(np.uint8)
+        out_path = output_dir / (image_path.stem + f"_bit{level}.png")
+        Image.fromarray(watermark).save(out_path)
+        results.append((level, out_path))
+        print(f"层位：bit{level}（第 {level + 1} 层）  已提取 -> ", out_path.name)
+
+    if notify:
+        notify_saved("提取的水印图已保存到：\n" + str(output_dir.resolve()),
+                     "提取水印（多层级）完成")
+    return results
+
+
+def run_multi_levels(cover_path=None, levels=(1, 2), notify=False):
+    """跑一遍：合并藏入 bit1+bit2 -> 分别提取 bit1、bit2。"""
+    if cover_path is None:
+        cover_path = COMB_PATH
+    cover_path = Path(cover_path)
+    watermarked_path = WATERMARK_DIR / (cover_path.stem + "_watermarked_multi.bmp")
+    embed_watermark_multi_levels(cover_path, levels=levels, output_path=watermarked_path, notify=False)
+    extract_watermark_multi_levels(watermarked_path, levels=levels, notify=False)
+
+
+def run_two_levels(cover_path, levels=(0, 1), extract_each=True, notify=False, output_dir=None):
     """选一张原图，分别在第 1 层（bit0）、第 2 层（bit1）……添加水印并提取验证。
 
     返回：(cover_path, [(level, watermarked_path, extracted_path), ...])
     """
     cover_path = Path(cover_path)
+    if output_dir is None:
+        output_dir = WATERMARK_DIR  # 默认输出到 watermark 目录，不污染 shared
     print("=" * 64)
     print("载体原图：", cover_path.resolve())
     print("=" * 64)
     results = []
     for level in levels:
-        watermarked, w_out = embed_watermark_at_level(cover_path, level=level, notify=False)
+        out_path = Path(output_dir) / (cover_path.stem + f"_watermarked_lv{level}.bmp")
+        watermarked, w_out = embed_watermark_at_level(cover_path, level=level,
+                                                       output_path=out_path, notify=False)
         extracted_path = None
         if extract_each:
             _, e_out = extract_watermark_at_level(w_out, level=level, notify=False)
@@ -455,6 +533,9 @@ if __name__ == "__main__":
     elif len(sys.argv) > 1 and sys.argv[1] == "two-levels":  # 新增：跑两层水印
         cover = sys.argv[2] if len(sys.argv) > 2 else COMB_PATH
         run_two_levels(cover)
+    elif len(sys.argv) > 1 and sys.argv[1] == "multi-levels":  # 新增：倒数第2位、第3位合并藏水印 + 提取
+        cover = sys.argv[2] if len(sys.argv) > 2 else COMB_PATH
+        run_multi_levels(cover, levels=(1, 2))
     elif len(sys.argv) > 1 and sys.argv[1] == "layered-add":  # 新增：基于已有第 1 层叠加第 2、3 层
         # 默认在 watermark 目录里找 test_watermarked_lv0.bmp 作为第 1 层起点
         candidates = [str(p) for p in WATERMARK_DIR.iterdir()
