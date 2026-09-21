@@ -24,12 +24,16 @@ from PIL import Image, ImageDraw, ImageFont
 CV03_DIR = Path(__file__).resolve().parents[1]  # CV03 根目录
 IMAGES_DIR = CV03_DIR / "images"                # 图片目录
 WATERMARK_DIR = IMAGES_DIR / "watermark"        # 水印相关图片
+WATERMARKED_SUBDIR = WATERMARK_DIR / "watermarked"  # 含水印的载体图（嵌入产物）
+EXTRACTED_SUBDIR = WATERMARK_DIR / "extracted"      # 提取出的水印图
 SHARED_DIR = IMAGES_DIR / "shared"              # 原始图片（统一从这里取）
 COMB_PATH = SHARED_DIR / "test.jpg"                     # 默认原图（水印载体，统一来自 shared）
 WATERMARK_PATH = WATERMARK_DIR / "watermark_text.png"         # 生成的黑白水印图
-WATERMARKED_PATH = WATERMARK_DIR / "test_watermarked.bmp"  # 藏好水印的图片
-EXTRACTED_PATH = WATERMARK_DIR / "test_watermarked_bit0.png"  # 提取出的水印（固定名，覆盖上一次）
-NOISE_PATH = WATERMARK_DIR / "test_bit0.png"                  # 原图对照噪声（固定名，覆盖上一次）
+WATERMARKED_PATH = WATERMARKED_SUBDIR / "test_watermarked.bmp"  # 藏好水印的图片（落到子目录）
+EXTRACTED_PATH = EXTRACTED_SUBDIR / "test_watermarked_bit0.png"  # 提取出的水印（固定名，覆盖上一次）
+NOISE_PATH = EXTRACTED_SUBDIR / "test_bit0.png"                  # 原图对照噪声（固定名，覆盖上一次）
+WATERMARKED_SUBDIR.mkdir(parents=True, exist_ok=True)
+EXTRACTED_SUBDIR.mkdir(parents=True, exist_ok=True)
 
 WATERMARK_TEXT = "视觉感知"       # 水印内容
 FALLBACK_TEXT = "CV 3.2 LSB"      # 找不到中文字体时改用的英文水印
@@ -61,21 +65,21 @@ def notify_saved(message, title="处理完成"):
 
 
 def watermarked_output_path(cover_path):
-    """按载体图片推导输出名：作业素材沿用固定名，其他图片保存在原目录、同名加后缀。"""
+    """按载体图片推导输出名：作业素材沿用固定名，其他图片统一保存在 watermarked 子目录。"""
     cover_path = Path(cover_path)
     if cover_path == COMB_PATH:
         return WATERMARKED_PATH
-    return cover_path.with_name(cover_path.stem + "_watermarked.bmp")
+    return WATERMARKED_SUBDIR / (cover_path.stem + "_watermarked.bmp")
 
 
 def bit0_output_path(image_path):
-    """按输入图片推导取最低位结果的输出名：作业素材沿用固定名，其他同名加后缀。"""
+    """按输入图片推导取最低位结果的输出名：统一落到 extracted 子目录。"""
     image_path = Path(image_path)
     if image_path == WATERMARKED_PATH:
         return EXTRACTED_PATH
     if image_path == COMB_PATH:
         return NOISE_PATH
-    return image_path.with_name(image_path.stem + "_bit0.png")
+    return EXTRACTED_SUBDIR / (image_path.stem + "_bit0.png")
 
 
 def load_font(size):
@@ -324,7 +328,7 @@ def embed_watermark_at_level(cover_path, level=0, watermark=None, output_path=No
     watermarked = (cover & mask) | (bits << level)[:, :, None]  # 水印位抬到第 level 位再写入
 
     if output_path is None:
-        output_path = cover_path.with_name(cover_path.stem + f"_watermarked_lv{level}.bmp")
+        output_path = WATERMARKED_SUBDIR / (cover_path.stem + f"_watermarked_lv{level}.bmp")
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(watermarked).save(output_path)             # BMP 无损，位平面不被破坏
@@ -349,7 +353,7 @@ def extract_watermark_at_level(image_path, level=0, output_path=None, notify=Fal
     watermark = watermark.astype(np.uint8)
 
     if output_path is None:
-        output_path = image_path.with_name(image_path.stem + f"_bit{level}.png")
+        output_path = EXTRACTED_SUBDIR / (image_path.stem + f"_bit{level}.png")
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(watermark).save(output_path)
@@ -387,7 +391,7 @@ def embed_watermark_multi_levels(cover_path, levels=(1, 2), watermark=None, outp
         watermarked = (watermarked & mask) | (bits << level)[:, :, None]
 
     if output_path is None:
-        output_path = WATERMARK_DIR / (cover_path.stem + "_watermarked_multi.bmp")
+        output_path = WATERMARKED_SUBDIR / (cover_path.stem + "_watermarked_multi.bmp")
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(watermarked).save(output_path)
@@ -408,7 +412,7 @@ def extract_watermark_multi_levels(image_path, levels=(1, 2), output_dir=None, n
     image_path = Path(image_path)
     image = np.array(Image.open(image_path).convert("RGB"))
     if output_dir is None:
-        output_dir = image_path.parent
+        output_dir = EXTRACTED_SUBDIR
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -432,7 +436,7 @@ def run_multi_levels(cover_path=None, levels=(1, 2), notify=False):
     if cover_path is None:
         cover_path = COMB_PATH
     cover_path = Path(cover_path)
-    watermarked_path = WATERMARK_DIR / (cover_path.stem + "_watermarked_multi.bmp")
+    watermarked_path = WATERMARKED_SUBDIR / (cover_path.stem + "_watermarked_multi.bmp")
     embed_watermark_multi_levels(cover_path, levels=levels, output_path=watermarked_path, notify=False)
     extract_watermark_multi_levels(watermarked_path, levels=levels, notify=False)
 
@@ -537,11 +541,11 @@ if __name__ == "__main__":
         cover = sys.argv[2] if len(sys.argv) > 2 else COMB_PATH
         run_multi_levels(cover, levels=(1, 2))
     elif len(sys.argv) > 1 and sys.argv[1] == "layered-add":  # 新增：基于已有第 1 层叠加第 2、3 层
-        # 默认在 watermark 目录里找 test_watermarked_lv0.bmp 作为第 1 层起点
-        candidates = [str(p) for p in WATERMARK_DIR.iterdir()
+        # 默认在 watermarked 子目录里找 test_watermarked_lv0.bmp 作为第 1 层起点
+        candidates = [str(p) for p in WATERMARKED_SUBDIR.iterdir()
                       if p.name.endswith("test_watermarked_lv0.bmp") and p.suffix == ".bmp"]
         if not candidates:
-            print("在", WATERMARK_DIR, "下找不到 test_watermarked_lv0.bmp（已含第 1 层水印图），请确认第一层水印图存在。")
+            print("在", WATERMARKED_SUBDIR, "下找不到 test_watermarked_lv0.bmp（已含第 1 层水印图），请确认第一层水印图存在。")
             sys.exit(1)
         run_layered_from_lv1(candidates[0], levels=(1, 2))
     else:
@@ -553,6 +557,6 @@ if __name__ == "__main__":
         # 3) 在 test.jpg 上分别跑 level=0 和 level=1 各一遍（_lv0.bmp、_lv1.bmp）
         run_two_levels(COMB_PATH, levels=(0, 1), extract_each=False, notify=False)
         # 4) 在第 1 层（_lv0.bmp）之上叠加第 2、3 层 -> _lan1.bmp、_lan2.bmp
-        lv0 = WATERMARK_DIR / "test_watermarked_lv0.bmp"
+        lv0 = WATERMARKED_SUBDIR / "test_watermarked_lv0.bmp"
         if lv0.exists():
             run_layered_from_lv1(lv0, levels=(1, 2), verify_others=False, notify=False)
