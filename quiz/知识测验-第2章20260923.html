@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>计算机视觉基础 · 图像像素知识点测验</title>
+<style>
+*{box-sizing:border-box;font-family:"Microsoft Yahei",sans-serif;margin:0;padding:0}
+body{background:#f4f7fa;padding:24px;max-width:1100px;margin:0 auto;color:#222}
+h1{text-align:center;color:#1f4e79;margin-bottom:8px;font-size:24px}
+.desc{text-align:center;color:#555;margin-bottom:24px}
+.student-info{background:#fff;border-radius:10px;padding:15px;margin-bottom:20px;display:flex;gap:40px;justify-content:flex-start;align-items:center;font-size:16px;}
+.student-info input{color:blue;padding:5px 10px;border:1px solid #ccc;border-radius:4px;width:150px;font-size:15px;}
+.section{background:#fff;border-radius:10px;padding:20px;margin-bottom:20px;box-shadow:0 2px 8px #00000014}
+.section h2{font-size:18px;margin-bottom:16px;color:#2c5282;border-left:4px solid #3182ce;padding-left:10px}
+.note-section{background:#f8f9fa;border-left:4px solid #6c757d;padding:15px 20px;margin-bottom:20px;border-radius:6px;color:#555;line-height:1.6;white-space:pre-wrap;}
+.question{margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #eee}
+.q-title{font-weight:600;margin-bottom:8px;white-space:pre-wrap;line-height:1.6;}
+input[type="text"].fill-inline{padding:2px 6px;border:1px solid #ccc;border-radius:4px;font-size:15px;margin:0 4px;color:blue;vertical-align:middle;}
+textarea{width:100%;height:80px;padding:8px;border:1px solid #ccc;border-radius:4px;font-size:15px;margin-top:6px;color:blue}
+.radio-inline{display:inline-block;margin:0 12px 0 4px}
+.radio-item{margin:6px 0}
+.check-item{margin:6px 0}
+input[type="radio"],input[type="checkbox"]{
+    width:18px;
+    height:18px;
+    vertical-align:middle;
+    margin-right:8px;
+    cursor:pointer;
+    accent-color: #3182ce;
+}
+.btns{text-align:center;margin:30px 0}
+button{padding:10px 22px;margin:0 8px;border:none;border-radius:6px;font-size:16px;cursor:pointer}
+#submitBtn{background:#3182ce;color:#fff}
+#exportBtn{background:#38a169;color:#fff}
+#exportAllTextBtn{background:#398794;color:#fff}
+#summaryBtn{background:#805ad5;color:#fff}
+#resetBtn{background:#e53e3e;color:#fff}
+.result-box{background:#edf2f7;padding:16px;border-radius:8px;margin-top:20px}
+.score-line{margin:8px 0;font-size:16px}
+.hidden-ref{display:none;}
+table{border-collapse:collapse;width:100%;margin:10px 0}
+th,td{border:1px solid #ddd;padding:8px;text-align:center}
+.chart-wrap{display:flex;gap:30px;flex-wrap:wrap;margin-top:20px;justify-content:center}
+.chart-item h4{text-align:center;margin-bottom:8px;font-size:14px;color:#444}
+canvas{background:#fff;border:1px solid #eee;border-radius:6px;}
+</style>
+</head>
+<body>
+<h1>计算机视觉基础 · 图像像素知识点测验</h1><div class="desc">满分100分｜填空、判断、单选、多选、简答题</div>
+<div class="student-info">
+    <label>姓名：<input type="text" id="stName" value="学生"></label>
+    <label>学号：<input type="text" id="stId" value="001"></label>
+</div>
+<div class="section"><h2>一、填空题（每题2分，共20分）</h2><div class="question"><div class="q-title">1. 数字图像中空间上最小的、不可再分的基本单元称为<input class="fill-inline" type="text" data-type="fill" data-ans="像素" style="width: 64px;">。</div></div><div class="question"><div class="q-title">2. 英文术语 pixel 由 picture 与 element 组合而成，其中文含义通常译为<input class="fill-inline" type="text" data-type="fill" data-ans="图像元素|图像单元|像元" style="width: 208px;">。</div></div><div class="question"><div class="q-title">3. 采用 8 位量化时，灰度图像中像素值的整数取值范围是 0~<input class="fill-inline" type="text" data-type="fill" data-ans="255" style="width: 60px;">。</div></div><div class="question"><div class="q-title">4. RGB 彩色图像中，每个像素包含<input class="fill-inline" type="text" data-type="fill" data-ans="3" style="width: 60px;">个颜色通道分量。</div></div><div class="question"><div class="q-title">5. 按 OpenCV 等图像处理库的通用约定，像素坐标的原点位于图像的<input class="fill-inline" type="text" data-type="fill" data-ans="左上" style="width: 64px;">角。</div></div><div class="question"><div class="q-title">6. 图像的空间分辨率通常用水平像素数 × <input class="fill-inline" type="text" data-type="fill" data-ans="垂直|竖向" style="width: 104px;">像素数表示。</div></div><div class="question"><div class="q-title">7. 在灰度图像中，像素的取值被称为该像素的<input class="fill-inline" type="text" data-type="fill" data-ans="灰度" style="width: 64px;">级（gray level）。</div></div><div class="question"><div class="q-title">8. 常规灰度/亮度加权计算公式为 Y=0.299<input class="fill-inline" type="text" data-type="fill" data-ans="R" style="width: 60px;">+0.587<input class="fill-inline" type="text" data-type="fill" data-ans="G" style="width: 60px;">+0.114<input class="fill-inline" type="text" data-type="fill" data-ans="B" style="width: 60px;">(空格处为选填R、G、B颜色通道)。</div></div><div class="question"><div class="q-title">9. 请完善以下OpenCV程序，使得图像 fn 能连续向上移动:
+img = cv2.imread(fn, cv2.IMREAD_GRAYSCALE)      #  读取图像 fn的灰度图数组img
+h, w = <input class="fill-inline" type="text" data-type="fill" data-ans="img.shape" style="width: 104px;">                                #  获得图像行数、列数
+while True:
+    img_0 = <input class="fill-inline" type="text" data-type="fill" data-ans="img[0,:]" style="width: 96px;">                            # 保存第1行像素数据
+    for y in range(<input class="fill-inline" type="text" data-type="fill" data-ans="h-1" style="width: 60px;">):                         # 按行循环 =>上下移动
+        img[y,:] = <input class="fill-inline" type="text" data-type="fill" data-ans="img[y+1,:]" style="width: 112px;">                  # 当前第 y 行像素数据 = 其下面一行的像素数据
+  <input class="fill-inline" type="text" data-type="fill" data-ans="img[h-1,:]" style="width: 112px;"> = img_0                           # 补充最后一行的数据
+    cv2.imshow('roll UD', <input class="fill-inline" type="text" data-type="fill" data-ans="img" style="width: 60px;">)            # OpenCV 显示图像
+    if cv2.waitKey(10) & 0xFF == 27:         #  如果按 ESC键, 则退出
+         <input class="fill-inline" type="text" data-type="fill" data-ans="break" style="width: 72px;">
+cv2.destroyAllWindows()         # 清除资源 
+</div></div><div class="question"><div class="q-title">10. 请完善以下OpenCV程序，使得彩色图像 fn 能连续向左侧方移动:
+img = cv2.imread(fn, cv2.IMREAD_COLOR)     #  读取图像 fn 的图像数组 img
+h, w, n = <input class="fill-inline" type="text" data-type="fill" data-ans="img.shape" style="width: 104px;">                                #  获得图像行数、列数
+while True:
+    img_0 = <input class="fill-inline" type="text" data-type="fill" data-ans="img[:,0,:]" style="width: 112px;">                              # 保存第1列像素数据
+    for x in range(<input class="fill-inline" type="text" data-type="fill" data-ans="w-1" style="width: 60px;">):                            # 按列循环 => 左右移动
+        img[:,x,:] = <input class="fill-inline" type="text" data-type="fill" data-ans="img[:,x+1,:]" style="width: 128px;">                 # 当前第 x列像素数据 = 其右侧一列的像素数据
+   <input class="fill-inline" type="text" data-type="fill" data-ans="img[:, w-1,:]" style="width: 136px;"> = img_0                          # 补充最后一列的数据
+    cv2.imshow('roll LR', <input class="fill-inline" type="text" data-type="fill" data-ans="img" style="width: 60px;">)                 # OpenCV 显示图像
+    if cv2.waitKey(10) & 0xFF == 27:             #  如果按 ESC键, 则退出
+         <input class="fill-inline" type="text" data-type="fill" data-ans="break" style="width: 72px;">
+cv2.destroyAllWindows()         # 清除资源 
+</div></div></div><div class="section"><h2>二、判断题（每题2分，共20分）</h2><div class="question"><div class="q-title">1. 像素既包含空间位置信息，也包含该位置经量化后得到的幅值（灰度）信息。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud1" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud1" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">2. 在 8 位灰度图像中，像素值 0 表示白色，255 表示黑色。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud2" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud2" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">3. OpenCV 读取彩色图像后，默认按 RGB（红、绿、蓝）顺序存放三个通道。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud3" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud3" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">4. OpenCV 读取一张普通彩色图像所得到的数组是四维数组。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud4" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud4" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">5. 在 Windows 平台上，cv2.imread() 读取含中文路径的图像通常会失败并返回 None。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud5" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud5" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">6. 像素坐标 (x, y) 中，x 通常表示列（水平方向）位置，y 通常表示行（垂直方向）位置。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud6" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud6" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">7. 若两个像素满足 8 邻接，则它们一定也满足 4 邻接。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud7" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud7" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">8. OpenCV 读取一张分辨率为 640×480 的图像，所得数组的行数、列数分别为 640 和 480。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud8" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud8" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">9. 在二值图像中，使用 8 邻接定义连通性时可能出现“多路邻接”歧义，m 邻接（混合邻接）正是为消除该歧义而引入的。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud9" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud9" value="false">错误</span>
+</div>
+</div><div class="question"><div class="q-title">10. 对于一幅未经压缩的 8 位灰度位图，每个像素占用 1 字节存储空间。</div>
+<div>
+    <span class="radio-inline"><input type="radio" name="jud10" value="true">正确</span>
+    <span class="radio-inline"><input type="radio" name="jud10" value="false">错误</span>
+</div>
+</div></div><div class="section"><h2>三、多项选择题（每题2分，共20分）</h2><div class="question"><div class="q-title">1. 一幅 256×256 的 8 位灰度图像，其未压缩像素数据占用的存储空间约为？</div><div class="check-item"><input type="checkbox" name="mul1" value="A"> A. 256 KB</div><div class="check-item"><input type="checkbox" name="mul1" value="B"> B. 512 KB</div><div class="check-item"><input type="checkbox" name="mul1" value="C"> C. 64 KB</div><div class="check-item"><input type="checkbox" name="mul1" value="D"> D. 32 KB</div></div><div class="question"><div class="q-title">2. 常规所指的 24 位真彩色图像，以下说法正确的是？</div><div class="check-item"><input type="checkbox" name="mul2" value="A"> A. 每个通道（分量）的灰度级为 2⁸ 级​</div><div class="check-item"><input type="checkbox" name="mul2" value="B"> B. 每个像素灰度为2^24级</div><div class="check-item"><input type="checkbox" name="mul2" value="C"> C. 每个像素通道为24位、共3个通道</div><div class="check-item"><input type="checkbox" name="mul2" value="D"> D. 颜色数约3*2^24种</div></div><div class="question"><div class="q-title">3. OpenCV 中某彩色图像 img.shape 返回 (480, 640, 3)，则该图像的高度（行数）为？</div><div class="check-item"><input type="checkbox" name="mul3" value="A"> A. 480</div><div class="check-item"><input type="checkbox" name="mul3" value="B"> B. 640</div><div class="check-item"><input type="checkbox" name="mul3" value="C"> C. 3</div><div class="check-item"><input type="checkbox" name="mul3" value="D"> D. 480×640</div></div><div class="question"><div class="q-title">4. 关于空间分辨率与灰度分辨率，下列说法正确的是？</div><div class="check-item"><input type="checkbox" name="mul4" value="A"> A. 二者均由量化决定</div><div class="check-item"><input type="checkbox" name="mul4" value="B"> B. 二者均由采样决定</div><div class="check-item"><input type="checkbox" name="mul4" value="C"> C. 空间分辨率由采样决定，灰度分辨率由量化决定</div><div class="check-item"><input type="checkbox" name="mul4" value="D"> D. 二者互不相关</div></div><div class="question"><div class="q-title">5. 影响一幅未压缩数字图像所需存储空间大小的因素有？</div><div class="check-item"><input type="checkbox" name="mul5" value="A"> A. 像素总数（行数×列数）</div><div class="check-item"><input type="checkbox" name="mul5" value="B"> B. 每个像素的量化位数</div><div class="check-item"><input type="checkbox" name="mul5" value="C"> C. 通道数量</div><div class="check-item"><input type="checkbox" name="mul5" value="D"> D. 图像文件名的长度</div></div><div class="question"><div class="q-title">6. 下列属于数字图像基本类型的有？</div><div class="check-item"><input type="checkbox" name="mul6" value="A"> A. 二值图像</div><div class="check-item"><input type="checkbox" name="mul6" value="B"> B. 灰度图像</div><div class="check-item"><input type="checkbox" name="mul6" value="C"> C. RGB 彩色图像</div><div class="check-item"><input type="checkbox" name="mul6" value="D"> D. 未经数字化的模拟胶片影像</div></div><div class="question"><div class="q-title">7. 关于像素的采样，下列说法正确的有？</div><div class="check-item"><input type="checkbox" name="mul7" value="A"> A. 决定图像的空间分辨率</div><div class="check-item"><input type="checkbox" name="mul7" value="B"> B. 采样频率过低会产生混叠</div><div class="check-item"><input type="checkbox" name="mul7" value="C"> C. 决定像素的灰度级数</div><div class="check-item"><input type="checkbox" name="mul7" value="D"> D. 会改变图像的像素总数</div></div><div class="question"><div class="q-title">8. 关于彩色像素与灰度化，下列说法正确的有？</div><div class="check-item"><input type="checkbox" name="mul8" value="A"> A. OpenCV 读取的彩色图像默认通道顺序为 BGR</div><div class="check-item"><input type="checkbox" name="mul8" value="B"> B. 常用加权公式为 Y=0.299R+0.587G+0.114B</div><div class="check-item"><input type="checkbox" name="mul8" value="C"> C. 灰度化后每个像素由三通道变为单通道</div><div class="check-item"><input type="checkbox" name="mul8" value="D"> D. 灰度化会提高图像的空间分辨率</div></div><div class="question"><div class="q-title">9. 关于图像分辨率，下列说法正确的有？</div><div class="check-item"><input type="checkbox" name="mul9" value="A"> A. 空间分辨率由采样决定</div><div class="check-item"><input type="checkbox" name="mul9" value="B"> B. 常用“水平像素数×垂直像素数”表示</div><div class="check-item"><input type="checkbox" name="mul9" value="C"> C. 空间分辨率越高，像素总数越多</div><div class="check-item"><input type="checkbox" name="mul9" value="D"> D. 灰度分辨率与空间分辨率是同一概念</div></div><div class="question"><div class="q-title">10. 关于二值图像，下列说法正确的有？</div><div class="check-item"><input type="checkbox" name="mul10" value="A"> A. 每个像素只有两种可能取值</div><div class="check-item"><input type="checkbox" name="mul10" value="B"> B. 量化位数为 1 bit</div><div class="check-item"><input type="checkbox" name="mul10" value="C"> C. 常用于表示掩膜（mask）</div><div class="check-item"><input type="checkbox" name="mul10" value="D"> D. 在 OpenCV 中常以 0 与 1 存储</div></div></div><div class="section"><h2>五、简答题（每题10分，共20分）</h2><div class="question"><div class="q-title">1. 简述什么是像素；并说明在灰度图像中，像素灰度值的含义与取值范围。</div><textarea id="ans-s1"></textarea><div class="hidden-ref" id="ref-s1">像素（pixel，由 picture element 组合而来）是数字图像在空间上离散化之后的最小基本单元。每个像素同时携带两类信息：一是它所在的空间位置（行、列坐标），二是该位置经量化后得到的幅值。在灰度图像中，这个幅值称为灰度级（gray level），表示该点的亮度（明暗）强弱；采用 k 位量化时灰度级数为 L=2^k，取值为 0~2^k−1；8 位灰度图即 0~255 共 256 级，一般 0 表示黑、255 表示白，数值越大越亮。需注意：彩色图像的像素值是一个多通道向量（如 RGB 三元组），不宜称为单一的“灰度值”；像素值本身只描述亮度/颜色，不包含位置信息，位置由坐标给出。
+【像素, 最小基本单元|最小单元|图像元素, 空间位置|坐标, 幅值|灰度值, 量化, 亮度|明暗, 0‑255|256级|2^k; 0.15】
+【像素; 是|称为; 数字图像; 最小单元|基本单元|最小基本单元; 0.15】
+【像素; 包含|携带|同时有; 空间位置|坐标; 0.1】
+【灰度值|灰度级|gray level; 表示|代表|对应; 亮度|明暗|强弱; 0.2】
+【灰度图|8位|k位量化; 范围|取值|级数; 0‑255|256|2^k; 0.2】
+【彩色|RGB; 像素值; 是|为; 多通道|向量|三元组; 0.2】</div></div><div class="question"><div class="q-title">2. 图像的采样与量化分别对像素产生什么影响？请分别说明二者可能引入的典型视觉缺陷。</div><textarea id="ans-s2"></textarea><div class="hidden-ref" id="ref-s2">采样是对空间坐标的离散化，决定图像的空间分辨率，即像素矩阵的行列数 M×N 与像素总数；采样率越高，像素越密，细节保留越完整。根据香农（Shannon）采样定理，采样频率须不低于信号最高频率的两倍（fs ≥ 2fmax），否则发生欠采样，高频信息被折叠到低频，产生混叠（aliasing），典型表现为摩尔纹与边缘锯齿。量化是对幅值（亮度）的离散化，决定灰度分辨率，即灰度级数 L=2^k 与像素取值范围；量化位数越多，灰度层次越细腻；量化位数过少（如≤16 级）时，平滑区域中原本渐变的灰度被压并成突变台阶，出现伪轮廓（false contouring）。一句话概括：采样决定“有多少个像素”，量化决定“每个像素能取多少个值”。
+【采样, 量化, 空间离散|幅值离散, 空间分辨率|灰度分辨率, 混叠|摩尔纹, 伪轮廓, 采样定理|Nyquist|香农|奈奎斯特; 0.125】
+【采样; 是|属于; 空间离散|空间坐标离散; 0.1】
+【量化; 是|属于; 幅值离散|灰度离散; 0.1】
+【采样; 决定|影响; 空间分辨率|像素总数|M×N; 0.15】
+【量化; 决定|影响; 灰度分辨率|灰度级数|L=2^k; 0.15】
+【采样|欠采样|采样频率不足; 产生|出现|导致; 混叠|摩尔纹|锯齿; 0.15】
+【采样定理|香农|Shannon|Nyquist|奈奎斯特; 采样频率; ≥|不低于|至少; 2倍最高频率|2fmax; 0.1】
+【量化|量化位数少|灰度级不足; 产生|出现|导致; 伪轮廓|false contouring|假轮廓; 0.125】</div></div></div>
+<div id="exportTextContent" style="display:none;">【标题】计算机视觉基础 · 图像像素知识点测验
+【副标题】满分100分｜填空、判断、单选、多选、简答题
+==================================================
+
+一、填空题（每题2分，共20分）
+------------------------------
+1. 数字图像中空间上最小的、不可再分的基本单元称为____。
+答案：像素
+
+2. 英文术语 pixel 由 picture 与 element 组合而成，其中文含义通常译为____。
+答案：图像元素|图像单元|像元
+
+3. 采用 8 位量化时，灰度图像中像素值的整数取值范围是 0~____。
+答案：255
+
+4. RGB 彩色图像中，每个像素包含____个颜色通道分量。
+答案：3
+
+5. 按 OpenCV 等图像处理库的通用约定，像素坐标的原点位于图像的____角。
+答案：左上
+
+6. 图像的空间分辨率通常用水平像素数 × ____像素数表示。
+答案：垂直|竖向
+
+7. 在灰度图像中，像素的取值被称为该像素的____级（gray level）。
+答案：灰度
+
+8. 常规灰度/亮度加权计算公式为 Y=0.299____+0.587____+0.114____(空格处为选填R、G、B颜色通道)。
+答案：R、G、B
+
+9. 请完善以下OpenCV程序，使得图像 fn 能连续向上移动:
+img = cv2.imread(fn, cv2.IMREAD_GRAYSCALE)      #  读取图像 fn的灰度图数组img
+h, w = ____                                #  获得图像行数、列数
+while True:
+    img_0 = ____                            # 保存第1行像素数据
+    for y in range(____):                         # 按行循环 =&gt;上下移动
+        img[y,:] = ____                  # 当前第 y 行像素数据 = 其下面一行的像素数据
+  ____ = img_0                           # 补充最后一行的数据
+    cv2.imshow(&#39;roll UD&#39;, ____)            # OpenCV 显示图像
+    if cv2.waitKey(10) &amp; 0xFF == 27:         #  如果按 ESC键, 则退出
+         ____
+cv2.destroyAllWindows()         # 清除资源 
+
+答案：img.shape、img[0,:]、h-1、img[y+1,:]、img[h-1,:]、img、break
+
+10. 请完善以下OpenCV程序，使得彩色图像 fn 能连续向左侧方移动:
+img = cv2.imread(fn, cv2.IMREAD_COLOR)     #  读取图像 fn 的图像数组 img
+h, w, n = ____                                #  获得图像行数、列数
+while True:
+    img_0 = ____                              # 保存第1列像素数据
+    for x in range(____):                            # 按列循环 =&gt; 左右移动
+        img[:,x,:] = ____                 # 当前第 x列像素数据 = 其右侧一列的像素数据
+   ____ = img_0                          # 补充最后一列的数据
+    cv2.imshow(&#39;roll LR&#39;, ____)                 # OpenCV 显示图像
+    if cv2.waitKey(10) &amp; 0xFF == 27:             #  如果按 ESC键, 则退出
+         ____
+cv2.destroyAllWindows()         # 清除资源 
+
+答案：img.shape、img[:,0,:]、w-1、img[:,x+1,:]、img[:, w-1,:]、img、break
+
+
+二、判断题（每题2分，共20分）
+------------------------------
+1. 像素既包含空间位置信息，也包含该位置经量化后得到的幅值（灰度）信息。
+答案：未设置
+
+2. 在 8 位灰度图像中，像素值 0 表示白色，255 表示黑色。
+答案：未设置
+
+3. OpenCV 读取彩色图像后，默认按 RGB（红、绿、蓝）顺序存放三个通道。
+答案：错误
+
+4. OpenCV 读取一张普通彩色图像所得到的数组是四维数组。
+答案：错误
+
+5. 在 Windows 平台上，cv2.imread() 读取含中文路径的图像通常会失败并返回 None。
+答案：正确
+
+6. 像素坐标 (x, y) 中，x 通常表示列（水平方向）位置，y 通常表示行（垂直方向）位置。
+答案：正确
+
+7. 若两个像素满足 8 邻接，则它们一定也满足 4 邻接。
+答案：错误
+
+8. OpenCV 读取一张分辨率为 640×480 的图像，所得数组的行数、列数分别为 640 和 480。
+答案：错误
+
+9. 在二值图像中，使用 8 邻接定义连通性时可能出现“多路邻接”歧义，m 邻接（混合邻接）正是为消除该歧义而引入的。
+答案：正确
+
+10. 对于一幅未经压缩的 8 位灰度位图，每个像素占用 1 字节存储空间。
+答案：正确
+
+
+三、多项选择题（每题2分，共20分）
+------------------------------
+1. 一幅 256×256 的 8 位灰度图像，其未压缩像素数据占用的存储空间约为？
+A. 256 KB
+B. 512 KB
+C. 64 KB
+D. 32 KB
+答案：C
+
+2. 常规所指的 24 位真彩色图像，以下说法正确的是？
+A. 每个通道（分量）的灰度级为 2⁸ 级​
+B. 每个像素灰度为2^24级
+C. 每个像素通道为24位、共3个通道
+D. 颜色数约3*2^24种
+答案：A
+
+3. OpenCV 中某彩色图像 img.shape 返回 (480, 640, 3)，则该图像的高度（行数）为？
+A. 480
+B. 640
+C. 3
+D. 480×640
+答案：A
+
+4. 关于空间分辨率与灰度分辨率，下列说法正确的是？
+A. 二者均由量化决定
+B. 二者均由采样决定
+C. 空间分辨率由采样决定，灰度分辨率由量化决定
+D. 二者互不相关
+答案：C
+
+5. 影响一幅未压缩数字图像所需存储空间大小的因素有？
+A. 像素总数（行数×列数）
+B. 每个像素的量化位数
+C. 通道数量
+D. 图像文件名的长度
+答案：A,B,C
+
+6. 下列属于数字图像基本类型的有？
+A. 二值图像
+B. 灰度图像
+C. RGB 彩色图像
+D. 未经数字化的模拟胶片影像
+答案：A,B,C
+
+7. 关于像素的采样，下列说法正确的有？
+A. 决定图像的空间分辨率
+B. 采样频率过低会产生混叠
+C. 决定像素的灰度级数
+D. 会改变图像的像素总数
+答案：A,B,D
+
+8. 关于彩色像素与灰度化，下列说法正确的有？
+A. OpenCV 读取的彩色图像默认通道顺序为 BGR
+B. 常用加权公式为 Y=0.299R+0.587G+0.114B
+C. 灰度化后每个像素由三通道变为单通道
+D. 灰度化会提高图像的空间分辨率
+答案：A,B,C
+
+9. 关于图像分辨率，下列说法正确的有？
+A. 空间分辨率由采样决定
+B. 常用“水平像素数×垂直像素数”表示
+C. 空间分辨率越高，像素总数越多
+D. 灰度分辨率与空间分辨率是同一概念
+答案：A,B,C
+
+10. 关于二值图像，下列说法正确的有？
+A. 每个像素只有两种可能取值
+B. 量化位数为 1 bit
+C. 常用于表示掩膜（mask）
+D. 在 OpenCV 中常以 0 与 1 存储
+答案：A,B,C
+
+
+主观题（简答题）
+==================================================
+五、简答题（每题10分，共20分）
+------------------------------
+1. 简述什么是像素；并说明在灰度图像中，像素灰度值的含义与取值范围。
+【参考答案】
+像素（pixel，由 picture element 组合而来）是数字图像在空间上离散化之后的最小基本单元。每个像素同时携带两类信息：一是它所在的空间位置（行、列坐标），二是该位置经量化后得到的幅值。在灰度图像中，这个幅值称为灰度级（gray level），表示该点的亮度（明暗）强弱；采用 k 位量化时灰度级数为 L=2^k，取值为 0~2^k−1；8 位灰度图即 0~255 共 256 级，一般 0 表示黑、255 表示白，数值越大越亮。需注意：彩色图像的像素值是一个多通道向量（如 RGB 三元组），不宜称为单一的“灰度值”；像素值本身只描述亮度/颜色，不包含位置信息，位置由坐标给出。
+【关键词/关联关系词/权值】
+【像素, 最小基本单元|最小单元|图像元素, 空间位置|坐标, 幅值|灰度值, 量化, 亮度|明暗, 0‑255|256级|2^k; 0.15】
+【像素; 是|称为; 数字图像; 最小单元|基本单元|最小基本单元; 0.15】
+【像素; 包含|携带|同时有; 空间位置|坐标; 0.1】
+【灰度值|灰度级|gray level; 表示|代表|对应; 亮度|明暗|强弱; 0.2】
+【灰度图|8位|k位量化; 范围|取值|级数; 0‑255|256|2^k; 0.2】
+【彩色|RGB; 像素值; 是|为; 多通道|向量|三元组; 0.2】
+
+2. 图像的采样与量化分别对像素产生什么影响？请分别说明二者可能引入的典型视觉缺陷。
+【参考答案】
+采样是对空间坐标的离散化，决定图像的空间分辨率，即像素矩阵的行列数 M×N 与像素总数；采样率越高，像素越密，细节保留越完整。根据香农（Shannon）采样定理，采样频率须不低于信号最高频率的两倍（fs ≥ 2fmax），否则发生欠采样，高频信息被折叠到低频，产生混叠（aliasing），典型表现为摩尔纹与边缘锯齿。量化是对幅值（亮度）的离散化，决定灰度分辨率，即灰度级数 L=2^k 与像素取值范围；量化位数越多，灰度层次越细腻；量化位数过少（如≤16 级）时，平滑区域中原本渐变的灰度被压并成突变台阶，出现伪轮廓（false contouring）。一句话概括：采样决定“有多少个像素”，量化决定“每个像素能取多少个值”。
+【关键词/关联关系词/权值】
+【采样, 量化, 空间离散|幅值离散, 空间分辨率|灰度分辨率, 混叠|摩尔纹, 伪轮廓, 采样定理|Nyquist|香农|奈奎斯特; 0.125】
+【采样; 是|属于; 空间离散|空间坐标离散; 0.1】
+【量化; 是|属于; 幅值离散|灰度离散; 0.1】
+【采样; 决定|影响; 空间分辨率|像素总数|M×N; 0.15】
+【量化; 决定|影响; 灰度分辨率|灰度级数|L=2^k; 0.15】
+【采样|欠采样|采样频率不足; 产生|出现|导致; 混叠|摩尔纹|锯齿; 0.15】
+【采样定理|香农|Shannon|Nyquist|奈奎斯特; 采样频率; ≥|不低于|至少; 2倍最高频率|2fmax; 0.1】
+【量化|量化位数少|灰度级不足; 产生|出现|导致; 伪轮廓|false contouring|假轮廓; 0.125】
+
+</div>
+
+<div class="btns">
+<button id="submitBtn">提交并自动评分</button>
+<button id="exportBtn">导出成绩及参考答案(txt)</button>
+<button id="exportAllTextBtn">导出文本</button>
+<button id="summaryBtn">汇总成绩</button>
+<button id="resetBtn">重置试卷</button>
+</div>
+<div class="result-box" id="resultBox"></div>
+
+<input type="file" id="fileInput" multiple accept=".txt" style="display:none">
+<div class="section" id="summarySection" style="display:none;">
+<h2>成绩汇总结果</h2>
+<div id="summaryResult"></div>
+<div class="chart-wrap">
+  <div class="chart-item">
+    <h4>各题型平均分柱状图（含总分）</h4>
+    <canvas id="barChart" width="500" height="320"></canvas>
+  </div>
+  <div class="chart-item">
+    <h4>得分占比饼图</h4>
+    <canvas id="pieChart" width="320" height="300"></canvas>
+  </div>
+</div>
+</div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const answerKey = {
+        fill: ["像素", "图像元素|图像单元|像元", "255", "3", "左上", "垂直|竖向", "灰度", "R", "G", "B", "img.shape", "img[0,:]", "h-1", "img[y+1,:]", "img[h-1,:]", "img", "break", "img.shape", "img[:,0,:]", "w-1", "img[:,x+1,:]", "img[:, w-1,:]", "img", "break"],
+        judge: [false, false, false, false, true, true, false, false, true, true],
+        select: [],
+        multi: [["C"], ["A"], ["A"], ["C"], ["A", "B", "C"], ["A", "B", "C"], ["A", "B", "D"], ["A", "B", "C"], ["A", "B", "C"], ["A", "B", "C"]],
+        essayRef: ["像素（pixel，由 picture element 组合而来）是数字图像在空间上离散化之后的最小基本单元。每个像素同时携带两类信息：一是它所在的空间位置（行、列坐标），二是该位置经量化后得到的幅值。在灰度图像中，这个幅值称为灰度级（gray level），表示该点的亮度（明暗）强弱；采用 k 位量化时灰度级数为 L=2^k，取值为 0~2^k−1；8 位灰度图即 0~255 共 256 级，一般 0 表示黑、255 表示白，数值越大越亮。需注意：彩色图像的像素值是一个多通道向量（如 RGB 三元组），不宜称为单一的“灰度值”；像素值本身只描述亮度/颜色，不包含位置信息，位置由坐标给出。\n【像素, 最小基本单元|最小单元|图像元素, 空间位置|坐标, 幅值|灰度值, 量化, 亮度|明暗, 0‑255|256级|2^k; 0.15】\n【像素; 是|称为; 数字图像; 最小单元|基本单元|最小基本单元; 0.15】\n【像素; 包含|携带|同时有; 空间位置|坐标; 0.1】\n【灰度值|灰度级|gray level; 表示|代表|对应; 亮度|明暗|强弱; 0.2】\n【灰度图|8位|k位量化; 范围|取值|级数; 0‑255|256|2^k; 0.2】\n【彩色|RGB; 像素值; 是|为; 多通道|向量|三元组; 0.2】", "采样是对空间坐标的离散化，决定图像的空间分辨率，即像素矩阵的行列数 M×N 与像素总数；采样率越高，像素越密，细节保留越完整。根据香农（Shannon）采样定理，采样频率须不低于信号最高频率的两倍（fs ≥ 2fmax），否则发生欠采样，高频信息被折叠到低频，产生混叠（aliasing），典型表现为摩尔纹与边缘锯齿。量化是对幅值（亮度）的离散化，决定灰度分辨率，即灰度级数 L=2^k 与像素取值范围；量化位数越多，灰度层次越细腻；量化位数过少（如≤16 级）时，平滑区域中原本渐变的灰度被压并成突变台阶，出现伪轮廓（false contouring）。一句话概括：采样决定“有多少个像素”，量化决定“每个像素能取多少个值”。\n【采样, 量化, 空间离散|幅值离散, 空间分辨率|灰度分辨率, 混叠|摩尔纹, 伪轮廓, 采样定理|Nyquist|香农|奈奎斯特; 0.125】\n【采样; 是|属于; 空间离散|空间坐标离散; 0.1】\n【量化; 是|属于; 幅值离散|灰度离散; 0.1】\n【采样; 决定|影响; 空间分辨率|像素总数|M×N; 0.15】\n【量化; 决定|影响; 灰度分辨率|灰度级数|L=2^k; 0.15】\n【采样|欠采样|采样频率不足; 产生|出现|导致; 混叠|摩尔纹|锯齿; 0.15】\n【采样定理|香农|Shannon|Nyquist|奈奎斯特; 采样频率; ≥|不低于|至少; 2倍最高频率|2fmax; 0.1】\n【量化|量化位数少|灰度级不足; 产生|出现|导致; 伪轮廓|false contouring|假轮廓; 0.125】"]
+    };
+    // 题目元数据：题干、选项、填空空位数（与 answerKey 同序）
+    const qMeta = [{"t": "fill", "stem": "数字图像中空间上最小的、不可再分的基本单元称为____。", "blanks": 1, "opts": []}, {"t": "fill", "stem": "英文术语 pixel 由 picture 与 element 组合而成，其中文含义通常译为____。", "blanks": 1, "opts": []}, {"t": "fill", "stem": "采用 8 位量化时，灰度图像中像素值的整数取值范围是 0~____。", "blanks": 1, "opts": []}, {"t": "fill", "stem": "RGB 彩色图像中，每个像素包含____个颜色通道分量。", "blanks": 1, "opts": []}, {"t": "fill", "stem": "按 OpenCV 等图像处理库的通用约定，像素坐标的原点位于图像的____角。", "blanks": 1, "opts": []}, {"t": "fill", "stem": "图像的空间分辨率通常用水平像素数 × ____像素数表示。", "blanks": 1, "opts": []}, {"t": "fill", "stem": "在灰度图像中，像素的取值被称为该像素的____级（gray level）。", "blanks": 1, "opts": []}, {"t": "fill", "stem": "常规灰度/亮度加权计算公式为 Y=0.299____+0.587____+0.114____(空格处为选填R、G、B颜色通道)。", "blanks": 3, "opts": []}, {"t": "fill", "stem": "请完善以下OpenCV程序，使得图像 fn 能连续向上移动:\nimg = cv2.imread(fn, cv2.IMREAD_GRAYSCALE)      #  读取图像 fn的灰度图数组img\nh, w = ____                                #  获得图像行数、列数\nwhile True:\n    img_0 = ____                            # 保存第1行像素数据\n    for y in range(____):                         # 按行循环 =>上下移动\n        img[y,:] = ____                  # 当前第 y 行像素数据 = 其下面一行的像素数据\n  ____ = img_0                           # 补充最后一行的数据\n    cv2.imshow('roll UD', ____)            # OpenCV 显示图像\n    if cv2.waitKey(10) & 0xFF == 27:         #  如果按 ESC键, 则退出\n         ____\ncv2.destroyAllWindows()         # 清除资源 \n", "blanks": 7, "opts": []}, {"t": "fill", "stem": "请完善以下OpenCV程序，使得彩色图像 fn 能连续向左侧方移动:\nimg = cv2.imread(fn, cv2.IMREAD_COLOR)     #  读取图像 fn 的图像数组 img\nh, w, n = ____                                #  获得图像行数、列数\nwhile True:\n    img_0 = ____                              # 保存第1列像素数据\n    for x in range(____):                            # 按列循环 => 左右移动\n        img[:,x,:] = ____                 # 当前第 x列像素数据 = 其右侧一列的像素数据\n   ____ = img_0                          # 补充最后一列的数据\n    cv2.imshow('roll LR', ____)                 # OpenCV 显示图像\n    if cv2.waitKey(10) & 0xFF == 27:             #  如果按 ESC键, 则退出\n         ____\ncv2.destroyAllWindows()         # 清除资源 \n", "blanks": 7, "opts": []}, {"t": "judge", "stem": "像素既包含空间位置信息，也包含该位置经量化后得到的幅值（灰度）信息。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "在 8 位灰度图像中，像素值 0 表示白色，255 表示黑色。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "OpenCV 读取彩色图像后，默认按 RGB（红、绿、蓝）顺序存放三个通道。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "OpenCV 读取一张普通彩色图像所得到的数组是四维数组。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "在 Windows 平台上，cv2.imread() 读取含中文路径的图像通常会失败并返回 None。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "像素坐标 (x, y) 中，x 通常表示列（水平方向）位置，y 通常表示行（垂直方向）位置。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "若两个像素满足 8 邻接，则它们一定也满足 4 邻接。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "OpenCV 读取一张分辨率为 640×480 的图像，所得数组的行数、列数分别为 640 和 480。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "在二值图像中，使用 8 邻接定义连通性时可能出现“多路邻接”歧义，m 邻接（混合邻接）正是为消除该歧义而引入的。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "judge", "stem": "对于一幅未经压缩的 8 位灰度位图，每个像素占用 1 字节存储空间。", "blanks": 1, "opts": ["正确", "错误"]}, {"t": "multi", "stem": "一幅 256×256 的 8 位灰度图像，其未压缩像素数据占用的存储空间约为？", "blanks": 1, "opts": ["A. 256 KB", "B. 512 KB", "C. 64 KB", "D. 32 KB"]}, {"t": "multi", "stem": "常规所指的 24 位真彩色图像，以下说法正确的是？", "blanks": 1, "opts": ["A. 每个通道（分量）的灰度级为 2⁸ 级​", "B. 每个像素灰度为2^24级", "C. 每个像素通道为24位、共3个通道", "D. 颜色数约3*2^24种"]}, {"t": "multi", "stem": "OpenCV 中某彩色图像 img.shape 返回 (480, 640, 3)，则该图像的高度（行数）为？", "blanks": 1, "opts": ["A. 480", "B. 640", "C. 3", "D. 480×640"]}, {"t": "multi", "stem": "关于空间分辨率与灰度分辨率，下列说法正确的是？", "blanks": 1, "opts": ["A. 二者均由量化决定", "B. 二者均由采样决定", "C. 空间分辨率由采样决定，灰度分辨率由量化决定", "D. 二者互不相关"]}, {"t": "multi", "stem": "影响一幅未压缩数字图像所需存储空间大小的因素有？", "blanks": 1, "opts": ["A. 像素总数（行数×列数）", "B. 每个像素的量化位数", "C. 通道数量", "D. 图像文件名的长度"]}, {"t": "multi", "stem": "下列属于数字图像基本类型的有？", "blanks": 1, "opts": ["A. 二值图像", "B. 灰度图像", "C. RGB 彩色图像", "D. 未经数字化的模拟胶片影像"]}, {"t": "multi", "stem": "关于像素的采样，下列说法正确的有？", "blanks": 1, "opts": ["A. 决定图像的空间分辨率", "B. 采样频率过低会产生混叠", "C. 决定像素的灰度级数", "D. 会改变图像的像素总数"]}, {"t": "multi", "stem": "关于彩色像素与灰度化，下列说法正确的有？", "blanks": 1, "opts": ["A. OpenCV 读取的彩色图像默认通道顺序为 BGR", "B. 常用加权公式为 Y=0.299R+0.587G+0.114B", "C. 灰度化后每个像素由三通道变为单通道", "D. 灰度化会提高图像的空间分辨率"]}, {"t": "multi", "stem": "关于图像分辨率，下列说法正确的有？", "blanks": 1, "opts": ["A. 空间分辨率由采样决定", "B. 常用“水平像素数×垂直像素数”表示", "C. 空间分辨率越高，像素总数越多", "D. 灰度分辨率与空间分辨率是同一概念"]}, {"t": "multi", "stem": "关于二值图像，下列说法正确的有？", "blanks": 1, "opts": ["A. 每个像素只有两种可能取值", "B. 量化位数为 1 bit", "C. 常用于表示掩膜（mask）", "D. 在 OpenCV 中常以 0 与 1 存储"]}, {"t": "essay", "stem": "简述什么是像素；并说明在灰度图像中，像素灰度值的含义与取值范围。", "blanks": 0, "opts": []}, {"t": "essay", "stem": "图像的采样与量化分别对像素产生什么影响？请分别说明二者可能引入的典型视觉缺陷。", "blanks": 0, "opts": []}];
+    // 文件命名前缀
+    const baseFileName = "知识测验_第2章";
+    let fillScore=0, judgeScore=0, selectScore=0, multiScore=0, essayTotalScore=0;
+    let essayDebugList = [];
+    let submitted = false;
+    const examStartTime = Date.now();
+    // 顺序码映射：索引0-9对应数字0-9，对应字符串"1357902648"
+    const serialA = [1,3,5,7,9,0,2,6,4,8];
+    // =========分隔法则（按新需求调整）=========
+    // “|” ：并列/平行关系，相互间属于同一类关键词，命中任意一个即得分
+    // “,” ：叠加关系，相互间不属于同一类关键词，各自独立累计权值
+    // 兼容旧写法“||”：按“|”切分后过滤空串即可，旧数据无需改动
+    function splitParallel(txt){
+        return String(txt || "").split("|").map(x=>x.trim()).filter(x=>x);
+    }
+    // 叠加切分：忽略 [] () （） 内部的逗号，避免 [0,255]、(0,255) 之类关键词被误拆
+    function splitStack(txt){
+        const src = String(txt || "");
+        const out = [];
+        let buf = "";
+        let depth = 0;
+        for(let i=0;i<src.length;i++){
+            const c = src[i];
+            if(c === "[" || c === "(" || c === "（" || c === "【") depth++;
+            else if(c === "]" || c === ")" || c === "）" || c === "】") depth = Math.max(0, depth-1);
+            if((c === "," || c === "，") && depth === 0){
+                out.push(buf); buf = "";
+            } else {
+                buf += c;
+            }
+        }
+        out.push(buf);
+        const arr = out.map(x=>x.trim()).filter(x=>x);
+        return arr.length ? arr : (src.trim() ? [src.trim()] : []);
+    }
+    // 客观题平行答案判定：【】内以“|”分隔多个答案，命中任意一个即判正确
+    function splitValidAnswers(stdAns){
+        return String(stdAns || "").split("|").map(x=>x.trim()).filter(x=>x);
+    }
+    function isAnswerRight(stdAns, userAns){
+        return splitValidAnswers(stdAns).indexOf(String(userAns || "").trim()) >= 0;
+    }
+    // =========解析函数：兼容中英文分号、多行参考答案 =========
+    function parseEssayRef(refText) {
+        const result = {
+            originText:"",
+            keywordItems:[],
+            relationItems:[]
+        };
+        try {
+            let plainLines = [];
+            const lines = refText.split(/\r?\n/);
+            for(let line of lines){
+                const t = line.trim();
+                if(t.startsWith("【") && t.endsWith("】")) continue;
+                plainLines.push(line);
+            }
+            result.originText = plainLines.join("\n").trim();
+            const kwRegex = /【([^】]+)】/g;
+            let m;
+            while((m = kwRegex.exec(refText)) !== null){
+                const inner = m[1].trim();
+                if(inner.indexOf(";") >=0 || inner.indexOf("；") >=0){
+                    const semicolonCount = (inner.match(/[;；]/g)||[]).length;
+                    const parts = inner.split(/[;；]/).map(x=>x.trim());
+                    if(semicolonCount === 1){
+                        // 关键词组：1个分号，2段内容
+                        // 逗号拆分为多个“类”，每类独立累计权值（叠加关系）
+                        const body = parts[0];
+                        const wStr = parts[1];
+                        const w = parseFloat(wStr || "0");
+                        const classes = splitStack(body);
+                        classes.forEach(c=>{
+                            const words = splitParallel(c);
+                            if(words.length) result.keywordItems.push({words,weight:w});
+                        });
+                    } else if(semicolonCount === 3){
+                        // 关系组：3个分号，4段内容（A词；关系词；B词；权值）
+                        // A/R/B 任一段内含逗号时，展开为多条独立关系，逐条累计权值
+                        const partA = parts[0];
+                        const relPart = parts[1];
+                        const partB = parts[2];
+                        const wr = parseFloat(parts[3] || "0");
+                        const clsA = splitStack(partA);
+                        const clsR = splitStack(relPart);
+                        const clsB = splitStack(partB);
+                        const n = Math.max(clsA.length, clsR.length, clsB.length, 1);
+                        for(let k=0;k<n;k++){
+                            const keyA = splitParallel(clsA[Math.min(k, clsA.length-1)]);
+                            const relWords = splitParallel(clsR[Math.min(k, clsR.length-1)]);
+                            const keyB = splitParallel(clsB[Math.min(k, clsB.length-1)]);
+                            if(keyA.length && relWords.length && keyB.length){
+                                result.relationItems.push({keyA,relWords,keyB,weight:wr});
+                            }
+                        }
+                    }
+                }
+            }
+        } catch(e) {
+            console.error("解析参考答案失败", e);
+        }
+        return result;
+    }
+    // 取简答题纯参考答案文本（剔除【关键词/关联关系词/权值】规则行）
+    function getEssayRefText(no){
+        const el = document.getElementById('ref-s' + no);
+        if(!el) return "";
+        const raw = (el.innerText && el.innerText.trim()) ? el.innerText : (el.textContent || "");
+        try {
+            return parseEssayRef(raw).originText;
+        } catch(e) {
+            return raw;
+        }
+    }
+    function textHasAny(text,wordList){
+        for(let w of wordList){
+            if(text.includes(w)) return true;
+        }
+        return false;
+    }
+    function autoScoreEssayNew(userInput,refHtmlText,fullScore){
+        try {
+            const refObj = parseEssayRef(refHtmlText);
+            const userText = userInput.trim();
+            const debugInfo = {
+                keywords:[],
+                relations:[],
+                totalSw:0
+            };
+            let sw = 0;
+            const usedKeywordGroupIndex = new Set();
+            refObj.keywordItems.forEach((kwItem,idx)=>{
+                const hit = textHasAny(userText,kwItem.words);
+                let got = 0;
+                if(hit && !usedKeywordGroupIndex.has(idx)){
+                    got = kwItem.weight;
+                    usedKeywordGroupIndex.add(idx);
+                    sw += got;
+                }
+                debugInfo.keywords.push({wordGroup:kwItem.words,hit:hit,weight:kwItem.weight,gotWeight:got});
+            });
+            const usedRelIndex = new Set();
+            refObj.relationItems.forEach((relItem,ridx)=>{
+                const hasA = textHasAny(userText,relItem.keyA);
+                const hasRel = textHasAny(userText,relItem.relWords);
+                const hasB = textHasAny(userText,relItem.keyB);
+                const hit = hasA && hasRel && hasB;
+                let got = 0;
+                if(hit && !usedRelIndex.has(ridx)){
+                    got = relItem.weight;
+                    usedRelIndex.add(ridx);
+                    sw += got;
+                }
+                debugInfo.relations.push({keyA:relItem.keyA,rel:relItem.relWords,keyB:relItem.keyB,hit:hit,weight:relItem.weight,gotWeight:got});
+            });
+            debugInfo.totalSw = sw;
+            let sc = sw * fullScore;
+            sc = Math.min(fullScore,Math.max(0,sc));
+            sc = Number(sc.toFixed(1));
+            return {score:sc,sw:sw,debug:debugInfo};
+        } catch(e) {
+            console.error("简答题判分出错", e);
+            return {score:0, sw:0, debug:{keywords:[],relations:[],totalSw:0}};
+        }
+    }
+    function formatTime(seconds){
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${m}分${s}秒`;
+    }
+    function formatExportTime(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        const h = String(date.getHours()).padStart(2, '0');
+        const mi = String(date.getMinutes()).padStart(2, '0');
+        const s = String(date.getSeconds()).padStart(2, '0');
+        const cs = String(Math.floor(date.getMilliseconds() / 10)).padStart(2, '0');
+        return `${y}${m}${d}-${h}${mi}${s}`;
+    }
+    // 统一下载：延迟释放 blob URL，避免部分浏览器在下载开始前 URL 已失效导致静默失败
+    function downloadText(text, filename){
+        const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function(){
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }, 1000);
+    }
+    // 计算校验码M
+    function calcVerifyCode(){
+        try {
+            let D = 0;
+            let N = 0;
+            // 填空
+            for(let i=0;i<answerKey.fill.length;i++){
+                N++;
+                const M = N % 10;
+                const A = serialA[M];
+                const inp = document.querySelectorAll('input[data-type="fill"]')[i];
+                const stdAns = answerKey.fill[i] || '';
+                const isRight = !!inp && isAnswerRight(stdAns, inp.value);
+                const B = isRight ? 2 : 1;
+                D += A * B;
+            }
+            // 判断
+            for(let i=0;i<answerKey.judge.length;i++){
+                N++;
+                const M = N %10;
+                const A = serialA[M];
+                const radio = document.querySelector(`input[name="jud${i+1}"]:checked`);
+                const isRight = radio && (radio.value === 'true') === answerKey.judge[i];
+                const B = isRight ? 2 :1;
+                D += A*B;
+            }
+            // 单选
+            for(let i=0;i<answerKey.select.length;i++){
+                N++;
+                const M = N%10;
+                const A = serialA[M];
+                const radio = document.querySelector(`input[name="sel${i+1}"]:checked`);
+                const isRight = radio && isAnswerRight(answerKey.select[i], radio.value);
+                const B = isRight ?2:1;
+                D += A*B;
+            }
+            // 多选
+            for(let i=0;i<answerKey.multi.length;i++){
+                N++;
+                const M = N%10;
+                const A = serialA[M];
+                const cbs = document.querySelectorAll(`input[name="mul${i+1}"]:checked`);
+                const userSel = Array.from(cbs).map(cb=>cb.value).sort();
+                const stdSel = [...answerKey.multi[i]].sort();
+                const isRight = userSel.join(',') === stdSel.join(',');
+                const B = isRight ?2:1;
+                D += A*B;
+            }
+            // 简答
+            for(let i=0;i<essayDebugList.length;i++){
+                N++;
+                const M = N%10;
+                const A = serialA[M];
+                let B = essayDebugList[i].totalSw * 10;
+                B = Math.max(0, Math.min(10, B));
+                D += A * B;
+            }
+            return Math.round(D);
+        } catch(e) {
+            console.error("计算校验码出错", e);
+            return 0;
+        }
+    }
+    // 判分主流程：提交按钮与导出按钮共用
+    function gradeAll() {
+        fillScore=0; judgeScore=0; selectScore=0; multiScore=0; essayTotalScore=0;
+        essayDebugList = [];
+        
+        // 填空题判分
+            const fillInputs = document.querySelectorAll('input[data-type="fill"]');
+            fillInputs.forEach((inp,idx)=>{
+                const stdAns = answerKey.fill[idx] || '';
+                const userAnswer = (inp.value || '').trim();
+                if(isAnswerRight(stdAns, userAnswer)) fillScore += 2;
+            });
+            // 判断题判分
+            for(let i=0;i<answerKey.judge.length;i++){
+                const radio = document.querySelector(`input[name="jud${i+1}"]:checked`);
+                if(radio && (radio.value === 'true') === answerKey.judge[i]) judgeScore += 2;
+            }
+            // 单选题判分
+            for(let i=0;i<answerKey.select.length;i++){
+                const radio = document.querySelector(`input[name="sel${i+1}"]:checked`);
+                if(radio && isAnswerRight(answerKey.select[i], radio.value)) selectScore += 2;
+            }
+            // 多选题判分
+            for(let i=0;i<answerKey.multi.length;i++){
+                const cbs = document.querySelectorAll(`input[name="mul${i+1}"]:checked`);
+                const userSel = Array.from(cbs).map(cb=>cb.value).sort();
+                const stdAns = [...answerKey.multi[i]].sort();
+                if(userSel.join(',') === stdAns.join(',')) multiScore += 2;
+            }
+            // 简答题判分
+            let essayIdx = 1;
+            while(true) {
+                const ansEl = document.getElementById(`ans-s${essayIdx}`);
+                const refEl = document.getElementById(`ref-s${essayIdx}`);
+                if(!ansEl || !refEl) break;
+                const userText = ansEl.value.trim();
+                const res = autoScoreEssayNew(userText, refEl.innerText, 10);
+                essayTotalScore += res.score;
+                essayDebugList.push(res.debug);
+                essayIdx++;
+            }
+        return fillScore + judgeScore + selectScore + multiScore + essayTotalScore;
+    }
+    // 提交判分
+    document.getElementById('submitBtn').onclick = function() {
+        try {
+            gradeAll();
+            submitted = true;
+            const examEndTime = Date.now();
+            const usedSeconds = Math.floor((examEndTime - examStartTime) / 1000);
+            const usedTimeStr = formatTime(usedSeconds);
+            const total = fillScore + judgeScore + selectScore + multiScore + essayTotalScore;
+            const M = calcVerifyCode();
+            const timeStr = formatExportTime(new Date(examEndTime));
+            const resBox = document.getElementById('resultBox');
+            resBox.innerHTML = `
+                <h3>测验成绩</h3>
+                <div class="score-line">答题用时：${usedTimeStr}</div>
+                <div class="score-line">填空题得分：${fillScore.toFixed(1)}/20</div>
+                <div class="score-line">判断题得分：${judgeScore.toFixed(1)}/20</div>
+                <div class="score-line">单选题得分：${selectScore.toFixed(1)}/20</div>
+                <div class="score-line">多选题得分：${multiScore.toFixed(1)}/20</div>
+                <div class="score-line">简答题得分：${essayTotalScore.toFixed(1)}/20</div>
+                <div class="score-line"><strong>总分：${total.toFixed(1)}/100</strong></div>
+                <div class="score-line">time=${timeStr}|${M}</div>
+            `;
+        } catch(e) {
+            alert("提交判分出错：" + e.message);
+            console.error(e);
+        }
+    };
+    // 导出成绩及参考答案（详细版）
+    document.getElementById('exportBtn').onclick = function() {
+        try {
+            // 若尚未点击「提交并自动评分」，先自动评分，避免导出全 0 分空壳文件
+            if(essayDebugList.length === 0) gradeAll();
+            submitted = true;
+            const examEndTime = Date.now();
+            const M = calcVerifyCode();
+            let lines = [];
+            lines.push("测验成绩");
+            lines.push("=====================================");
+            const usedSeconds = Math.floor((examEndTime - examStartTime) / 1000);
+            const usedTimeStr = formatTime(usedSeconds);
+            const total = fillScore + judgeScore + selectScore + multiScore + essayTotalScore;
+            lines.push(`答题用时：${usedTimeStr}`);
+            lines.push(`填空题得分：${fillScore.toFixed(1)}/20`);
+            lines.push(`判断题得分：${judgeScore.toFixed(1)}/20`);
+            lines.push(`单选题得分：${selectScore.toFixed(1)}/20`);
+            lines.push(`多选题得分：${multiScore.toFixed(1)}/20`);
+            lines.push(`简答题得分：${essayTotalScore.toFixed(1)}/20`);
+            lines.push(`总分：${total.toFixed(1)}/100`);
+            lines.push(`time=${formatExportTime(new Date(examEndTime))}|${M}`);
+            lines.push("");
+            lines.push("=====================================");
+            lines.push("试题与答案详情");
+            lines.push("=====================================");
+            // 输出规则：先题干及选项 → 再“答案: xx” → 正确输出【回答正确】
+            //          错误输出“你的回答：xx【回答错误】”
+            let qIdx = 0;
+            let fillCur = 0, judgeCur = 0, selCur = 0, mulCur = 0, essayCur = 0;
+            const fillInputs = document.querySelectorAll('input[data-type="fill"]');
+            // ---------- 填空题 ----------
+            lines.push("一、填空题");
+            lines.push("-".repeat(30));
+            qMeta.forEach(meta=>{
+                if(meta.t !== 'fill') return;
+                qIdx++;
+                lines.push(`${qIdx}. ${meta.stem}`);
+                const n = meta.blanks || 1;
+                const stdArr = [], userArr = [];
+                let right = true;
+                for(let k=0;k<n;k++){
+                    const stdAns = answerKey.fill[fillCur] || '';
+                    const inp = fillInputs[fillCur];
+                    const userAns = inp ? (inp.value || '').trim() : '';
+                    stdArr.push(stdAns);
+                    userArr.push(userAns === '' ? '未作答' : userAns);
+                    if(!isAnswerRight(stdAns, userAns)) right = false;
+                    fillCur++;
+                }
+                lines.push(`答案: ${stdArr.join('；')}`);
+                if(right){
+                    lines.push("【回答正确】");
+                } else {
+                    lines.push(`【你的回答】${userArr.join('；')}【回答错误】`);
+                }
+                lines.push("");
+            });
+            // ---------- 判断题 ----------
+            lines.push("二、判断题");
+            lines.push("-".repeat(30));
+            qMeta.forEach(meta=>{
+                if(meta.t !== 'judge') return;
+                qIdx++;
+                const i = judgeCur++;
+                lines.push(`${qIdx}. ${meta.stem}`);
+                const stdAns = answerKey.judge[i] ? "正确" : "错误";
+                const radio = document.querySelector(`input[name="jud${i+1}"]:checked`);
+                const userAns = radio ? (radio.value === 'true' ? "正确" : "错误") : "未作答";
+                const right = !!radio && (radio.value === 'true') === answerKey.judge[i];
+                lines.push(`答案: ${stdAns}`);
+                if(right){
+                    lines.push("【回答正确】");
+                } else {
+                    lines.push(`【你的回答】${userAns}【回答错误】`);
+                }
+                lines.push("");
+            });
+            // ---------- 单项选择题 ----------
+            lines.push("三、单项选择题");
+            lines.push("-".repeat(30));
+            qMeta.forEach(meta=>{
+                if(meta.t !== 'single') return;
+                qIdx++;
+                const i = selCur++;
+                lines.push(`${qIdx}. ${meta.stem}`);
+                (meta.opts || []).forEach(o=>lines.push(o));
+                const stdAns = answerKey.select[i];
+                const radio = document.querySelector(`input[name="sel${i+1}"]:checked`);
+                const userAns = radio ? radio.value : "未作答";
+                const right = !!radio && isAnswerRight(stdAns, radio.value);
+                lines.push(`答案: ${stdAns}`);
+                if(right){
+                    lines.push("【回答正确】");
+                } else {
+                    lines.push(`【你的回答】${userAns}【回答错误】`);
+                }
+                lines.push("");
+            });
+            // ---------- 多项选择题 ----------
+            lines.push("四、多项选择题");
+            lines.push("-".repeat(30));
+            qMeta.forEach(meta=>{
+                if(meta.t !== 'multi') return;
+                qIdx++;
+                const i = mulCur++;
+                lines.push(`${qIdx}. ${meta.stem}`);
+                (meta.opts || []).forEach(o=>lines.push(o));
+                const stdAns = [...answerKey.multi[i]].sort().join(",");
+                const cbs = document.querySelectorAll(`input[name="mul${i+1}"]:checked`);
+                const userAns = Array.from(cbs).map(cb=>cb.value).sort().join(",") || "未作答";
+                const right = userAns === stdAns;
+                lines.push(`答案: ${stdAns}`);
+                if(right){
+                    lines.push("【回答正确】");
+                } else {
+                    lines.push(`【你的回答】${userAns}【回答错误】`);
+                }
+                lines.push("");
+            });
+            // ---------- 简答题 ----------
+            lines.push("五、简答题");
+            lines.push("-".repeat(30));
+            qMeta.forEach(meta=>{
+                if(meta.t !== 'essay') return;
+                qIdx++;
+                const i = essayCur++;
+                const debug = essayDebugList[i] || {keywords:[],relations:[],totalSw:0};
+                const ansEl = document.getElementById(`ans-s${i+1}`);
+                const userAns = ansEl ? (ansEl.value || '').trim() : '';
+                // 先题干 → 再【参考答案】 → 再“你的回答”
+                lines.push(`${qIdx}. ${meta.stem}`);
+                lines.push("【参考答案】");
+                const refTxt = getEssayRefText(i+1);
+                lines.push(refTxt ? refTxt : "（未设置参考答案）");
+                lines.push(`【你的回答】${userAns === '' ? '未作答' : userAns}`);
+                lines.push("");
+                lines.push("--- 关键词匹配详情（|并列，任一命中即得分；,叠加，各类独立累计） ---");
+                if(!debug.keywords || debug.keywords.length === 0){
+                    lines.push("（无关键词规则）");
+                } else {
+                    debug.keywords.forEach((kw,idx)=>{
+                        lines.push(`[关键词组${idx+1}] 匹配标准：包含任意一个词 [${kw.wordGroup.join(" | ")}]`);
+                        lines.push(`  是否匹配：${kw.hit ? "是" : "否"}，配置权值：${kw.weight}，获得权值：${kw.gotWeight}`);
+                    });
+                }
+                lines.push("");
+                lines.push("--- 关联关系匹配详情（A词 + 关系词 + B词 同时命中才得分） ---");
+                if(!debug.relations || debug.relations.length === 0){
+                    lines.push("（无关联关系规则）");
+                } else {
+                    debug.relations.forEach((rel,idx)=>{
+                        lines.push(`[关系组${idx+1}] 匹配标准：同时包含A词 [${rel.keyA.join(" | ")}]、关系词 [${rel.rel.join(" | ")}]、B词 [${rel.keyB.join(" | ")}]`);
+                        lines.push(`  是否匹配：${rel.hit ? "是" : "否"}，配置权值：${rel.weight}，获得权值：${rel.gotWeight}`);
+                    });
+                }
+                lines.push("");
+                const sw = Number((debug.totalSw || 0).toFixed(3));
+                const sc = Math.min(10, Math.max(0, sw * 10));
+                lines.push(`累计总权值：${sw}，本题得分：${sc.toFixed(1)}/10`);
+                lines.push("");
+            });
+            const txtContent = lines.join("\n");
+            // 生成规范文件名
+            const stName = document.getElementById('stName').value.trim() || '学生';
+            const stId = document.getElementById('stId').value.trim() || '001';
+            const now = new Date();
+            const y = now.getFullYear();
+            const mStr = String(now.getMonth() + 1).padStart(2, '0');
+            const dStr = String(now.getDate()).padStart(2, '0');
+            const hStr = String(now.getHours()).padStart(2, '0');
+            const miStr = String(now.getMinutes()).padStart(2, '0');
+            const date8 = `${y}${mStr}${dStr}`;
+            const time4 = `${hStr}${miStr}`;
+            const exportFileName = `${baseFileName}_成绩及答案_${date8}_${time4}_${stName}_${stId}.txt`;
+            downloadText(txtContent, exportFileName);
+            // 页面可见反馈：修复前点完毫无提示，用户误以为按钮没运行
+            const rb1 = document.getElementById('resultBox');
+            rb1.innerHTML = (rb1.innerHTML || "") + '<div class="score-line" style="color:#2f855a;">已导出：成绩及参考答案.txt</div>';
+        } catch(e) {
+            alert("导出失败：" + e.message);
+            console.error(e);
+        }
+    };
+    // 导出完整试卷文本（按需绑定事件）
+    const exportAllTextBtn = document.getElementById('exportAllTextBtn');
+    if (exportAllTextBtn) {
+        exportAllTextBtn.onclick = function() {
+            try {
+                const box = document.getElementById('exportTextContent');
+                if(!box){ alert("页面缺少 exportTextContent 文本区，无法导出"); return; }
+                // innerText 对 display:none 元素在部分浏览器返回空串，优先用 textContent 兜底
+                const textContent = (box.innerText && box.innerText.trim()) ? box.innerText : (box.textContent || "");
+                if(!textContent.trim()){ alert("导出内容为空，无法导出"); return; }
+                // 生成规范文件名
+                const now = new Date();
+                const y = now.getFullYear();
+                const mStr = String(now.getMonth() + 1).padStart(2, '0');
+                const dStr = String(now.getDate()).padStart(2, '0');
+                const hStr = String(now.getHours()).padStart(2, '0');
+                const miStr = String(now.getMinutes()).padStart(2, '0');
+                const date8 = `${y}${mStr}${dStr}`;
+                const time4 = `${hStr}${miStr}`;
+                const exportFileName = `${baseFileName}_导出文本_${date8}_${time4}.txt`;
+                downloadText(textContent, exportFileName);
+                const rb2 = document.getElementById('resultBox');
+                rb2.innerHTML = (rb2.innerHTML || "") + '<div class="score-line" style="color:#2f855a;">已导出：测验完整文本.txt</div>';
+            } catch(e) {
+                alert("导出失败：" + e.message);
+                console.error(e);
+            }
+        };
+    }
+    // 重置试卷
+    document.getElementById('resetBtn').onclick = function() {
+        try {
+            document.querySelectorAll('input.fill-inline').forEach(x=>x.value="");
+            document.querySelectorAll('input[type="radio"]').forEach(x=>x.checked=false);
+            document.querySelectorAll('input[type="checkbox"]').forEach(x=>x.checked=false);
+            document.querySelectorAll('textarea').forEach(t=>t.value="");
+            document.getElementById('resultBox').innerHTML="";
+            const summarySec = document.getElementById('summarySection');
+            if (summarySec) summarySec.style.display = 'none';
+            fillScore=0; judgeScore=0; selectScore=0; multiScore=0; essayTotalScore=0;
+            essayDebugList = [];
+            submitted = false;
+        } catch(e) {
+            console.error(e);
+        }
+    };
+    // 汇总成绩功能（按需绑定）
+    const summaryBtn = document.getElementById('summaryBtn');
+    const fileInput = document.getElementById('fileInput');
+    if (summaryBtn && fileInput) {
+        summaryBtn.onclick = function() {
+            fileInput.click();
+        };
+        fileInput.onchange = function(e) {
+            const files = Array.from(e.target.files);
+            if(files.length === 0) return;
+            processFiles(files);
+            this.value = '';
+        };
+    }
+    function processFiles(files) {
+        const results = [];
+        const validScores = [];
+        let count = 0;
+        files.forEach(file => {
+            const reader = new FileReader();
+            reader.onload = function(ev){
+                const content = ev.target.result;
+                const res = {filename: file.name};
+                // 修正正则转义：确保生成的JS正则为合法\/，同时消除Python语法警告
+                const fm = content.match(/填空题得分：([\d.]+)\/20/);
+                const jm = content.match(/判断题得分：([\d.]+)\/20/);
+                const sm = content.match(/单选题得分：([\d.]+)\/20/);
+                const mm = content.match(/多选题得分：([\d.]+)\/20/);
+                const em = content.match(/简答题得分：([\d.]+)\/20/);
+                const tm = content.match(/总分：([\d.]+)\/100/);                
+                if(!fm || !jm || !sm || !mm || !em || !tm){
+                    res.valid = false;
+                    res.reason = "文件格式错误，无法解析分数";
+                } else {
+                    res.scores = {
+                        fill: parseFloat(fm[1]),
+                        judge: parseFloat(jm[1]),
+                        select: parseFloat(sm[1]),
+                        multi: parseFloat(mm[1]),
+                        essay: parseFloat(em[1]),
+                        total: parseFloat(tm[1])
+                    };
+                    const timeMatch = content.match(/time=\s*(.+?)\s*\|\s*(-?[\d.]+)/);
+                    if(!timeMatch){
+                        res.valid = false;
+                        res.reason = "缺失校验信息";
+                    } else {
+                        const timeStr = timeMatch[1].trim();
+                        const fileD = parseFloat(timeMatch[2]);
+                        res.timeStr = timeStr;
+                        res.fileD = fileD;
+                        res.valid = true;
+                    }
+                    if(res.valid) validScores.push(res.scores);
+                }
+                results.push(res);
+                count++;
+                if(count === files.length){
+                    renderSummaryResults(results, validScores);
+                    if(validScores.length > 0){
+                        drawBarChart(validScores);
+                        drawPieChart(validScores);
+                    }
+                    document.getElementById('summarySection').style.display = 'block';
+                }
+            };
+            reader.readAsText(file);
+        });
+    }
+    function renderSummaryResults(results, validScores) {
+        const container = document.getElementById('summaryResult');
+        let html = `<p>共导入 <strong>${results.length}</strong> 个答卷文件，有效文件 <strong>${validScores.length}</strong> 个</p>`;
+        html += '<table><tr><th>文件名</th><th>总分</th><th>导出时间串</th><th>导出校验D</th><th>结果</th></tr>';
+        results.forEach(item => {
+            const total = item.scores ? item.scores.total.toFixed(1) : '-';
+            const tmShow = item.timeStr ? item.timeStr : "-";
+            const dShow = !isNaN(item.fileD) ? item.fileD : "-";
+            const result = item.valid ? '<span style="color:#2f855a;">有效</span>' : '<span style="color:#d73a49;">无效</span>';
+            html += `<tr><td>${item.filename}</td><td>${total}</td><td>${tmShow}</td><td>${dShow}</td><td>${result}</td></tr>`;
+        });
+        html += '</table>';
+        if(validScores.length > 0){
+            const n = validScores.length;
+            const avg = {
+                fill: (validScores.reduce((s,x)=>s+x.fill,0)/n).toFixed(1),
+                judge: (validScores.reduce((s,x)=>s+x.judge,0)/n).toFixed(1),
+                select: (validScores.reduce((s,x)=>s+x.select,0)/n).toFixed(1),
+                multi: (validScores.reduce((s,x)=>s+x.multi,0)/n).toFixed(1),
+                essay: (validScores.reduce((s,x)=>s+x.essay,0)/n).toFixed(1),
+                total: (validScores.reduce((s,x)=>s+x.total,0)/n).toFixed(1)
+            };
+            html += '<h4 style="margin-top:10px;">有效答卷平均分</h4>';
+            html += `<p>填空：${avg.fill}/20 | 判断：${avg.judge}/20 | 单选：${avg.select}/20 | 多选：${avg.multi}/20 | 简答：${avg.essay}/20 | <strong>总平均：${avg.total}/100</strong></p>`;
+        }
+        container.innerHTML = html;
+    }
+
+        // ====== 各题型平均分柱状图（动态刻度，原生canvas，无外部依赖） ======
+        function drawBarChart(scores){
+            const canvas = document.getElementById('barChart');
+            if(!canvas || !canvas.getContext) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height;
+            ctx.clearRect(0,0,W,H);
+            const keys=[['fill','填空'],['judge','判断'],['select','单选'],['multi','多选'],['essay','简答'],['total','总分']];
+            const n = scores.length || 1;
+            const data = keys.map(k=>scores.reduce((s,x)=>s+(Number(x[k[0]])||0),0)/n);
+            let maxV = 20; data.forEach(v=>{ if(v>maxV) maxV=v; }); maxV = Math.ceil(maxV/10)*10;
+            const padL=42,padB=42,padT=20,padR=12;
+            const plotW=W-padL-padR, plotH=H-padT-padB;
+            const slot=plotW/data.length, bw=slot*0.55;
+            const colors=['#3182ce','#38a169','#805ad5','#dd6b20','#d53f8c','#2c7a7b'];
+            ctx.font='12px "Microsoft Yahei",sans-serif'; ctx.textAlign='left'; ctx.textBaseline='middle';
+            for(let i=0;i<=5;i++){
+                const y=padT+plotH*i/5;
+                ctx.strokeStyle='#e2e8f0'; ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(W-padR,y); ctx.stroke();
+                ctx.fillStyle='#666'; ctx.fillText(String(Math.round(maxV*(1-i/5))),6,y);
+            }
+            ctx.strokeStyle='#999'; ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,padT+plotH); ctx.stroke();
+            data.forEach((v,i)=>{
+                const h=plotH*v/maxV, x=padL+slot*i+(slot-bw)/2, y=padT+plotH-h;
+                ctx.fillStyle=colors[i%colors.length]; ctx.fillRect(x,y,bw,h);
+                ctx.fillStyle='#333'; ctx.textAlign='center'; ctx.fillText(v.toFixed(1),x+bw/2,y-9);
+                ctx.fillText(keys[i][1],x+bw/2,padT+plotH+16); ctx.textAlign='left';
+            });
+            ctx.fillStyle='#666'; ctx.textAlign='center';
+            ctx.fillText('共 '+scores.length+' 份有效答卷（前五项满分20，总分满分100）',W/2,H-8);
+            ctx.textAlign='left';
+        }
+        // ====== 得分占比饼图（含题型、百分比与图例，空数据兜底） ======
+        function drawPieChart(scores){
+            const canvas = document.getElementById('pieChart');
+            if(!canvas || !canvas.getContext) return;
+            const ctx = canvas.getContext('2d');
+            const W=canvas.width, H=canvas.height;
+            ctx.clearRect(0,0,W,H);
+            const keys=[['fill','填空'],['judge','判断'],['select','单选'],['multi','多选'],['essay','简答']];
+            const n=scores.length||1;
+            const data=keys.map(k=>scores.reduce((s,x)=>s+(Number(x[k[0]])||0),0)/n);
+            const sum=data.reduce((a,b)=>a+b,0);
+            const cx=W/2, cy=H/2-8, r=Math.min(W,H)/2-34;
+            if(!(sum>0)){
+                ctx.fillStyle='#666'; ctx.font='13px "Microsoft Yahei",sans-serif';
+                ctx.textAlign='center'; ctx.fillText('暂无有效得分数据',cx,cy); ctx.textAlign='left'; return;
+            }
+            const colors=['#3182ce','#38a169','#805ad5','#dd6b20','#d53f8c'];
+            let start=-Math.PI/2;
+            data.forEach((v,i)=>{
+                const ang=v/sum*Math.PI*2;
+                ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,r,start,start+ang); ctx.closePath();
+                ctx.fillStyle=colors[i%colors.length]; ctx.fill();
+                ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+                if(ang>0.25){
+                    const mid=start+ang/2, lr=r*0.62;
+                    ctx.fillStyle='#fff'; ctx.font='bold 12px "Microsoft Yahei",sans-serif';
+                    ctx.textAlign='center'; ctx.textBaseline='middle';
+                    // 扇形内显示题型 + 百分比，分两行排布
+                    ctx.fillText(keys[i][1], cx+Math.cos(mid)*lr, cy+Math.sin(mid)*lr - 7);
+                    ctx.fillText((v/sum*100).toFixed(0)+'%', cx+Math.cos(mid)*lr, cy+Math.sin(mid)*lr + 7);
+                    ctx.textBaseline='alphabetic';
+                }
+                start+=ang;
+            });
+            let lx=10, ly=H-14;
+            ctx.font='12px "Microsoft Yahei",sans-serif'; ctx.textAlign='left';
+            data.forEach((v,i)=>{
+                ctx.fillStyle=colors[i%colors.length]; ctx.fillRect(lx,ly-9,10,10);
+                ctx.fillStyle='#444'; ctx.fillText(keys[i][1],lx+14,ly); lx+=56;
+            });
+        }
+
+});
+</script>
+
+</body>
+</html>
