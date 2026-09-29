@@ -25,3 +25,6 @@ Thumbs.db
 
 #忽略计算机视觉基础文件夹，太大了github估计装不下
 计算机视觉基础/
+
+#忽略日志
+.playwright-cli
