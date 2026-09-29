@@ -28,3 +28,6 @@ Thumbs.db
 
 #忽略日志
 .playwright-cli
+
+#忽略测试文件
+text.py

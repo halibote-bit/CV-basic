@@ -7,6 +7,7 @@ from PIL import Image,ImageTk
 #from pathlib import Path
 from tkinter import filedialog
 import tkinter as tk
+import cv2
 '''
 def printit():
     print('nihao')
@@ -91,5 +92,26 @@ root.after(0, tick)             # 启动
 root.mainloop()                 # ★ 阻塞在这里，程序一直活着
 '''
 
+'''
 image_path=filedialog.askopenfilename(title="choose the pic")
 print(image_path)
+
+'''
+
+
+
+#[LOCAL_PATH_REDACTED]
+
+#[LOCAL_PATH_REDACTED]
+
+
+
+ #File "[LOCAL_PATH_REDACTED]", line 101
+  #  a=cv2.imread('[LOCAL_PATH_REDACTED]')
+  #[LOCAL_PATH_REDACTED]
+  
+
+a=cv2.imread(r'[LOCAL_PATH_REDACTED]')
+
+b,c=a.shape[:2]
+print(b,c)
