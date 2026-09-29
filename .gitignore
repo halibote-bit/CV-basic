@@ -14,13 +14,9 @@ env/
 .DS_Store
 Thumbs.db
 
-# 忽略 Word 文档
-*.docx
-
-#忽略pdf文件
+# 忽略 Word 文档,pdf文件,exe文件
+*.docx 
 *.pdf
-
-#忽略exe文件
 *.exe
 
 #忽略计算机视觉基础文件夹，太大了github估计装不下
