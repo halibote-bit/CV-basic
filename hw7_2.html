@@ -14,6 +14,12 @@ canvas{display:block;}
 #panel{position:fixed;top:12px;left:12px;width:300px;max-height:calc(100vh - 24px);overflow-y:auto;
   background:rgba(22,22,38,.93);border:1px solid #3a3a5c;border-radius:10px;padding:12px 14px;
   box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:10;}
+#panel.hide{display:none;}
+#floatBar{position:fixed;top:12px;left:318px;z-index:20;display:flex;gap:5px;transition:left .18s;}
+#floatBar.collapsed{left:12px;}
+#floatBar button{background:#2b6cb0;border-color:#5aa9ff;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.5);padding:6px 12px;}
+#floatBar button:hover{background:#3a7fc8;border-color:#7fc0ff;}
+#floatBar button.on{background:#7a5cbf;border-color:#a78bfa;}
 #panel h2{margin:0 0 2px;font-size:16px;color:#7fd4ff;}
 #panel .sub{font-size:11.5px;color:#8e8ea8;margin-bottom:12px;line-height:1.6;}
 .grp{margin-bottom:11px;}
@@ -78,6 +84,11 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <body>
 
 <div id="app"></div>
+
+<div id="floatBar">
+  <button id="viewBtn" class="on">全局视角</button>
+  <button id="panelToggle">收起面板</button>
+</div>
 
 <div id="panel">
   <h2>作业 7.2 — 3D 巡航动态透视</h2>
@@ -256,6 +267,10 @@ function init(){
 function onResize(){
   camera.aspect = window.innerWidth/window.innerHeight;
   camera.updateProjectionMatrix();
+  if (viewMode === 'fpv'){
+    cruiseCam.aspect = window.innerWidth/window.innerHeight;
+    cruiseCam.updateProjectionMatrix();
+  }
   renderer.setSize(window.innerWidth, window.innerHeight);
 }
 
@@ -508,6 +523,17 @@ function animate(){
 
   var W = window.innerWidth, H = window.innerHeight;
 
+  // 第一人称：全屏渲染巡航相机，隐藏视点轨迹/视线等辅助元素
+  if (viewMode === 'fpv'){
+    var tv = G.traj.visible, lv = G.los.visible;
+    G.traj.visible = false; G.los.visible = false;
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, W, H);
+    renderer.render(scene, cruiseCam);
+    G.traj.visible = tv; G.los.visible = lv;
+    return;
+  }
+
   // 主视图
   renderer.setScissorTest(false);
   renderer.setViewport(0, 0, W, H);
@@ -555,7 +581,37 @@ function syncPlayBtn(){
   b.classList.toggle('paused', !playing);
 }
 
+var viewMode = 'global';   // 'global' = 全局观察视角 | 'fpv' = 第一人称巡航视角
+
+function setViewMode(m){
+  viewMode = m;
+  var isFpv = (m === 'fpv');
+  var b = document.getElementById('viewBtn');
+  b.textContent = isFpv ? '第一人称' : '全局视角';
+  b.classList.toggle('on', isFpv);
+  cruiseCam.aspect = isFpv ? (window.innerWidth/window.innerHeight) : (INSET.w/INSET.h);
+  cruiseCam.updateProjectionMatrix();
+  controls.enabled = !isFpv;
+  document.getElementById('insetFrame').classList.toggle('on', showInset && !isFpv);
+  document.getElementById('hint').innerHTML = isFpv
+    ? '第一人称巡航中（视角随视点自动转动）· 点击左上角 <b>全局视角</b> 返回'
+    : '<b>左键拖动</b>旋转 · <b>滚轮</b>缩放 · <b>右键拖动</b>平移 · 点击左侧按钮切换题目';
+  setPanel(isFpv);
+}
+
+function setPanel(hidden){
+  document.getElementById('panel').classList.toggle('hide', hidden);
+  document.getElementById('floatBar').classList.toggle('collapsed', hidden);
+  document.getElementById('panelToggle').textContent = hidden ? '展开面板' : '收起面板';
+}
+
 function bindUI(){
+  document.getElementById('viewBtn').addEventListener('click', function(){
+    setViewMode(viewMode === 'fpv' ? 'global' : 'fpv');
+  });
+  document.getElementById('panelToggle').addEventListener('click', function(){
+    setPanel(!document.getElementById('panel').classList.contains('hide'));
+  });
   var btns = document.querySelectorAll('#panel button[data-step]');
   for (var i=0;i<btns.length;i++){
     btns[i].addEventListener('click', function(){ showStep(this.getAttribute('data-step')); });
