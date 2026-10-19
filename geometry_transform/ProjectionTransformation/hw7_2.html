@@ -15,8 +15,7 @@ canvas{display:block;}
   background:rgba(22,22,38,.93);border:1px solid #3a3a5c;border-radius:10px;padding:12px 14px;
   box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:10;}
 #panel.hide{display:none;}
-#floatBar{position:fixed;top:12px;left:318px;z-index:20;display:flex;gap:5px;transition:left .18s;}
-#floatBar.collapsed{left:12px;}
+#floatBar{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20;display:flex;gap:6px;}
 #floatBar button{background:#2b6cb0;border-color:#5aa9ff;color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.5);padding:6px 12px;}
 #floatBar button:hover{background:#3a7fc8;border-color:#7fc0ff;}
 #floatBar button.on{background:#7a5cbf;border-color:#a78bfa;}
@@ -86,8 +85,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 <div id="app"></div>
 
 <div id="floatBar">
-  <button id="viewBtn" class="on">全局视角</button>
+  <button id="viewBtn" class="on">主屏·全局</button>
   <button id="panelToggle">收起面板</button>
+  <button id="recGlobal">录5秒·全局</button>
+  <button id="recFpv">录5秒·第一人称</button>
 </div>
 
 <div id="panel">
@@ -156,7 +157,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
   <div class="grp">
     <div class="grp-title">显示选项</div>
     <label class="chk"><input type="checkbox" id="cFrustum" checked> 显示视锥（相机视场）</label>
-    <label class="chk"><input type="checkbox" id="cInset" checked> 显示第一人称巡航视角</label>
+    <label class="chk"><input type="checkbox" id="cInset" checked> 画中画：左下角第一人称小窗</label>
   </div>
 
   <div class="legend">
@@ -228,7 +229,7 @@ function init(){
   camera.up.set(0, 0, 1);
   camera.position.set(215, -195, 150);
 
-  renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   document.getElementById('app').appendChild(renderer.domElement);
@@ -587,22 +588,70 @@ function setViewMode(m){
   viewMode = m;
   var isFpv = (m === 'fpv');
   var b = document.getElementById('viewBtn');
-  b.textContent = isFpv ? '第一人称' : '全局视角';
+  b.textContent = isFpv ? '主屏·第一人称' : '主屏·全局';
   b.classList.toggle('on', isFpv);
   cruiseCam.aspect = isFpv ? (window.innerWidth/window.innerHeight) : (INSET.w/INSET.h);
   cruiseCam.updateProjectionMatrix();
   controls.enabled = !isFpv;
   document.getElementById('insetFrame').classList.toggle('on', showInset && !isFpv);
   document.getElementById('hint').innerHTML = isFpv
-    ? '第一人称巡航中（视角随视点自动转动）· 点击左上角 <b>全局视角</b> 返回'
+    ? '第一人称巡航中（视角随视点自动转动）· 点击顶部中间 <b>主屏·全局</b> 返回'
     : '<b>左键拖动</b>旋转 · <b>滚轮</b>缩放 · <b>右键拖动</b>平移 · 点击左侧按钮切换题目';
   setPanel(isFpv);
 }
 
 function setPanel(hidden){
   document.getElementById('panel').classList.toggle('hide', hidden);
-  document.getElementById('floatBar').classList.toggle('collapsed', hidden);
   document.getElementById('panelToggle').textContent = hidden ? '展开面板' : '收起面板';
+}
+
+var recording = false;
+
+/* 录制指定视角 seconds 秒，结束自动下载 webm */
+function recordView(mode, seconds){
+  if (recording) return;
+  seconds = seconds || 5;
+
+  recording = true;
+  if (!playing){ playing = true; syncPlayBtn(); }
+  setViewMode(mode);
+
+  var btn = document.getElementById(mode === 'fpv' ? 'recFpv' : 'recGlobal');
+  var oldText = btn.textContent;
+  btn.textContent = '录制中 ' + seconds + 's…';
+  btn.disabled = true;
+
+  var panelWasHidden = document.getElementById('panel').classList.contains('hide');
+  setPanel(true);                      // 录制时收起面板，画面干净
+
+  setTimeout(function(){
+    var chunks = [];
+    var rec;
+    try {
+      rec = new MediaRecorder(renderer.domElement.captureStream(30), { mimeType:'video/webm' });
+    } catch(e){
+      rec = new MediaRecorder(renderer.domElement.captureStream(30));
+    }
+    rec.ondataavailable = function(e){ if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function(){
+      var blob = new Blob(chunks, { type:'video/webm' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = '巡航_' + (mode === 'fpv' ? '第一人称' : '全局') + '_5s.webm';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+
+      btn.textContent = oldText;
+      btn.disabled = false;
+      recording = false;
+      setPanel(mode === 'fpv' ? true : panelWasHidden);
+    };
+    rec.start();
+    setTimeout(function(){ rec.stop(); }, seconds * 1000);
+  }, 400);
 }
 
 function bindUI(){
@@ -612,6 +661,8 @@ function bindUI(){
   document.getElementById('panelToggle').addEventListener('click', function(){
     setPanel(!document.getElementById('panel').classList.contains('hide'));
   });
+  document.getElementById('recGlobal').addEventListener('click', function(){ recordView('global', 5); });
+  document.getElementById('recFpv').addEventListener('click', function(){ recordView('fpv', 5); });
   var btns = document.querySelectorAll('#panel button[data-step]');
   for (var i=0;i<btns.length;i++){
     btns[i].addEventListener('click', function(){ showStep(this.getAttribute('data-step')); });
