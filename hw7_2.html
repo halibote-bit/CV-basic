@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作业 7.2 — 3D 巡航动态透视</title>
+<style>
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;
+  background:#101020;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;color:#e8e8f0;}
+#app{position:fixed;inset:0;}
+canvas{display:block;}
+
+#panel{position:fixed;top:12px;left:12px;width:300px;max-height:calc(100vh - 24px);overflow-y:auto;
+  background:rgba(22,22,38,.93);border:1px solid #3a3a5c;border-radius:10px;padding:12px 14px;
+  box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:10;}
+#panel h2{margin:0 0 2px;font-size:16px;color:#7fd4ff;}
+#panel .sub{font-size:11.5px;color:#8e8ea8;margin-bottom:12px;line-height:1.6;}
+.grp{margin-bottom:11px;}
+.grp-title{font-size:11.5px;color:#7bd88f;margin-bottom:6px;font-weight:bold;}
+.btn-row{display:flex;flex-wrap:wrap;gap:5px;}
+button{background:#2a2a44;border:1px solid #4a4a70;color:#d6d6e4;border-radius:6px;padding:6px 9px;
+  font-size:12px;cursor:pointer;transition:.15s;font-family:inherit;}
+button:hover{background:#3a3a5e;border-color:#6a6a9a;color:#fff;}
+button.active{background:#2b6cb0;border-color:#5aa9ff;color:#fff;font-weight:bold;}
+button.wide{width:100%;text-align:left;}
+button.play{background:#2f6b4f;border-color:#51cf66;color:#d8f5e3;}
+button.play:hover{background:#3a805f;border-color:#69db7c;}
+button.play.paused{background:#6b4f2f;border-color:#ffa94d;color:#ffe8cc;}
+
+.ctrl{margin-bottom:9px;}
+.ctrl label{display:flex;justify-content:space-between;font-size:11.5px;color:#b0b0c8;margin-bottom:3px;}
+.ctrl label span{color:#7fd4ff;font-family:Consolas,monospace;}
+input[type=range]{width:100%;height:4px;-webkit-appearance:none;appearance:none;background:#3a3a5c;
+  border-radius:3px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:14px;height:14px;
+  border-radius:50%;background:#4a9eff;cursor:pointer;}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#4a9eff;
+  cursor:pointer;border:none;}
+.chk{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#b0b0c8;margin-bottom:5px;cursor:pointer;}
+.chk input{cursor:pointer;}
+
+#info{position:fixed;top:12px;right:12px;width:330px;max-height:calc(100vh - 24px);overflow-y:auto;
+  background:rgba(22,22,38,.93);border:1px solid #3a3a5c;border-radius:10px;padding:12px 14px;
+  box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:10;font-size:13px;line-height:1.7;}
+#info h3{margin:0 0 9px;font-size:14px;color:#ffd166;}
+#info p{margin:6px 0;}
+#info ul{margin:6px 0;padding-left:18px;}
+#info li{margin:3px 0;}
+.eq{background:#181830;border-left:3px solid #4a9eff;padding:7px 10px;margin:8px 0;
+  font-family:Consolas,"Courier New",monospace;font-size:12px;white-space:pre;overflow-x:auto;
+  border-radius:0 5px 5px 0;color:#cfe8ff;line-height:1.6;}
+.k{color:#ffd166;font-weight:bold;}
+
+#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);
+  background:rgba(22,22,38,.86);border:1px solid #3a3a5c;border-radius:8px;padding:7px 16px;
+  font-size:12px;color:#9a9ab8;z-index:10;white-space:nowrap;}
+#hint b{color:#7fd4ff;}
+
+/* 第一人称小窗边框 */
+#insetFrame{position:fixed;left:12px;bottom:12px;width:340px;height:220px;
+  border:2px solid #4a9eff;border-radius:8px;pointer-events:none;z-index:9;display:none;
+  box-shadow:0 4px 18px rgba(0,0,0,.6);}
+#insetFrame.on{display:block;}
+#insetFrame .cap{position:absolute;top:-1px;left:-1px;background:#2b6cb0;color:#fff;font-size:11px;
+  padding:2px 8px;border-radius:6px 0 6px 0;}
+#insetFrame .stat{position:absolute;bottom:5px;left:8px;color:#cfe8ff;font-size:11px;line-height:1.45;
+  font-family:Consolas,monospace;text-shadow:0 1px 3px #000;}
+
+.legend{margin-top:12px;padding-top:10px;border-top:1px solid #3a3a5c;font-size:11.5px;
+  color:#9a9ab8;line-height:1.9;}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
+
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:#101020;color:#7fd4ff;font-size:14px;z-index:100;line-height:1.9;padding:20px;}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div id="panel">
+  <h2>作业 7.2 — 3D 巡航动态透视</h2>
+  <div class="sub">空间 100m × 100m × 40m（<b>Z 轴向上</b>）<br>视点在 <b>100m 高</b>平面绕中心轴旋转，视线朝向 (50,50,0)</div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button class="wide" data-step="s1">(1) 三维空间 + 随机长方体与球体</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button class="wide" data-step="s2">(2) 视点轨迹：绕中心轴旋转（z=100m 平面）</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button class="wide" data-step="s3">(3) 视线方向：始终朝向点 (50,50,0)</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button class="wide" data-step="s4">(4) 动态巡航（自动播放）</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button data-step="all">全部显示</button>
+      <button id="resetView">重置视角</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="grp-title">巡航控制</div>
+    <div class="btn-row">
+      <button id="playBtn" class="play">暂停</button>
+      <button id="regenBtn">重新随机物体</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="grp-title">参数</div>
+    <div class="ctrl">
+      <label>轨道半径 R<span id="vR">90 m</span></label>
+      <input type="range" id="sR" min="30" max="150" step="1" value="90">
+    </div>
+    <div class="ctrl">
+      <label>视点高度 H<span id="vH">100 m</span></label>
+      <input type="range" id="sH" min="50" max="180" step="1" value="100">
+    </div>
+    <div class="ctrl">
+      <label>旋转周期 T<span id="vT">20 s</span></label>
+      <input type="range" id="sT" min="5" max="60" step="1" value="20">
+    </div>
+    <div class="ctrl">
+      <label>视场角 FOV<span id="vF">50°</span></label>
+      <input type="range" id="sF" min="20" max="90" step="1" value="50">
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="grp-title">显示选项</div>
+    <label class="chk"><input type="checkbox" id="cFrustum" checked> 显示视锥（相机视场）</label>
+    <label class="chk"><input type="checkbox" id="cInset" checked> 显示第一人称巡航视角</label>
+  </div>
+
+  <div class="legend">
+    <div><i style="background:#ffa94d"></i>长方体（10 个，边长 1–10m）</div>
+    <div><i style="background:#4dabf7"></i>球体（10 个，半径 1–10m）</div>
+    <div><i style="background:#ffd166"></i>视点轨迹圆 &nbsp;<i style="background:#7bd88f"></i>中心轴</div>
+    <div><i style="background:#ff5555"></i>视线方向 &nbsp;<i style="background:#ffffff"></i>注视点 (50,50,0)</div>
+  </div>
+</div>
+
+<div id="info"></div>
+
+<div id="insetFrame" class="on">
+  <div class="cap">巡航视角（第一人称）</div>
+  <div class="stat" id="insetStat"></div>
+</div>
+
+<div id="hint"><b>左键拖动</b>旋转 · <b>滚轮</b>缩放 · <b>右键拖动</b>平移 · 点击左侧按钮切换题目</div>
+
+<div id="loading">正在从 CDN 加载 Three.js …<br><span style="font-size:12px;color:#8e8ea8">（首次打开需联网）</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+window.addEventListener('load', function(){
+  var ld = document.getElementById('loading');
+  if (typeof THREE === 'undefined') {
+    ld.innerHTML = 'Three.js 加载失败<br><span style="font-size:12px;color:#ff9a9a">本可视化需要联网从 CDN 加载 Three.js，请检查网络后刷新页面。</span>';
+    ld.style.color = '#ff6b6b'; return;
+  }
+  if (typeof THREE.OrbitControls === 'undefined') {
+    ld.innerHTML = 'OrbitControls 加载失败<br><span style="font-size:12px;color:#ff9a9a">请检查网络后刷新页面。</span>';
+    ld.style.color = '#ff6b6b'; return;
+  }
+  ld.style.display = 'none';
+  try { init(); }
+  catch(e){ ld.style.display='flex'; ld.style.color='#ff6b6b'; ld.innerHTML='初始化出错：'+e.message; }
+});
+
+/* ================= 常量 ================= */
+var SPACE = { x:100, y:100, z:40 };      // 空间尺寸
+var CENTER = new THREE.Vector3(50, 50, 0);   // 注视点 / 地面中心
+var TARGET = new THREE.Vector3(50, 50, 0);   // 视线朝向点
+
+var CUBE_COLORS = [0xff8787,0xffa94d,0xffd43b,0xc0eb75,0x8ce99a,0xff922b,0xf783ac,0xffc078,0xb2f2bb,0xffe066];
+var SPH_COLORS  = [0x4dabf7,0x5ce1e6,0x9775fa,0x748ffc,0x66d9e8,0xa5d8ff,0xd0bfff,0x3bc9db,0x845ef7,0x22b8cf];
+
+var INSET = { w:340, h:220, left:12, bottom:12 };
+
+/* ================= 全局 ================= */
+var scene, camera, renderer, controls, clock;
+var cruiseCam, camHelper;
+var spaceGroup, trajGroup, losGroup;
+var G = {};
+var params = { R:90, H:100, T:20, fov:50 };
+var lastR = -1, lastH = -1;
+var theta = 0, playing = true;
+var showFrustum = true, showInset = true;
+var cruiseMarker, sightLine;
+
+function init(){
+  clock = new THREE.Clock();
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x101020);
+
+  // 主观察相机（用户可自由旋转）
+  camera = new THREE.PerspectiveCamera(52, window.innerWidth/window.innerHeight, 0.5, 3000);
+  camera.up.set(0, 0, 1);
+  camera.position.set(215, -195, 150);
+
+  renderer = new THREE.WebGLRenderer({ antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.getElementById('app').appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(50, 50, 30);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.update();
+
+  // 巡航相机
+  cruiseCam = new THREE.PerspectiveCamera(params.fov, INSET.w/INSET.h, 0.5, 800);
+  cruiseCam.up.set(0, 0, 1);
+
+  // 灯光
+  scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+  var dl = new THREE.DirectionalLight(0xffffff, 0.62);
+  dl.position.set(80, -60, 160);
+  scene.add(dl);
+  var dl2 = new THREE.DirectionalLight(0x88aaff, 0.28);
+  dl2.position.set(-90, 70, 60);
+  scene.add(dl2);
+
+  buildSpace();     // 空间边界 + 随机物体
+  buildTraj();      // 中心轴 + 轨迹圆 + 视点标记
+  buildLOS();       // 视线 + 注视点 + 视锥
+
+  updateCruise();
+  bindUI();
+  showStep('s1');
+
+  window.addEventListener('resize', onResize);
+  animate();
+}
+
+function onResize(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+/* ---------- 生成 3D 标签 ---------- */
+function roundRectPath(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,h-r); ctx.quadraticCurveTo(x+w,h,x+w-r,h);
+  ctx.lineTo(x+r,h); ctx.quadraticCurveTo(x,h,x,h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+function makeLabel(text, color, scale){
+  color = color || '#ffffff'; scale = scale || 0.055;
+  var fs = 44, pad = 13;
+  var mc = document.createElement('canvas'); var mctx = mc.getContext('2d');
+  mctx.font = 'bold '+fs+'px "Microsoft YaHei", sans-serif';
+  var w = Math.ceil(mctx.measureText(text).width) + pad*2;
+  var h = fs + pad*2;
+  var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  var ctx = cv.getContext('2d');
+  ctx.font = 'bold '+fs+'px "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = 'rgba(16,16,30,0.82)';
+  roundRectPath(ctx,0,0,w,h,11); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,120,170,0.6)'; ctx.lineWidth = 2;
+  roundRectPath(ctx,1,1,w-2,h-2,10); ctx.stroke();
+  ctx.fillStyle = color; ctx.textBaseline = 'middle';
+  ctx.fillText(text, pad, h/2+1);
+  var tex = new THREE.CanvasTexture(cv); tex.needsUpdate = true;
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({map:tex, depthTest:false, transparent:true}));
+  sp.scale.set(w*scale, h*scale, 1);
+  sp.renderOrder = 999;
+  return sp;
+}
+
+/* ---------- (1) 空间 + 随机物体 ---------- */
+function buildSpace(){
+  spaceGroup = new THREE.Group();
+
+  // 空间边界线框：100(x) × 100(y) × 40(z)，中心 (50,50,20)
+  var box = new THREE.BoxGeometry(SPACE.x, SPACE.y, SPACE.z);
+  var edges = new THREE.LineSegments(
+    new THREE.EdgesGeometry(box),
+    new THREE.LineBasicMaterial({ color: 0x88aaff })
+  );
+  edges.position.set(50, 50, SPACE.z/2);
+  spaceGroup.add(edges);
+
+  // 地面网格
+  var grid = new THREE.GridHelper(100, 20, 0x5577aa, 0x2e2e4a);
+  grid.rotation.x = Math.PI/2;
+  grid.position.set(50, 50, 0);
+  spaceGroup.add(grid);
+
+  // 尺寸标注
+  var l1 = makeLabel('100m (X)', '#aab4d4', 0.05); l1.position.set(50, -10, 0); spaceGroup.add(l1);
+  var l2 = makeLabel('100m (Y)', '#aab4d4', 0.05); l2.position.set(-10, 50, 0); spaceGroup.add(l2);
+  var l3 = makeLabel('40m (Z)', '#aab4d4', 0.05);  l3.position.set(50, 108, SPACE.z); spaceGroup.add(l3);
+
+  G.objects = new THREE.Group();
+  spaceGroup.add(G.objects);
+
+  scene.add(spaceGroup);
+  G.space = spaceGroup;
+
+  generateObjects();
+}
+
+function randRange(a,b){ return a + Math.random()*(b-a); }
+
+function generateObjects(){
+  // 清空旧物体
+  while (G.objects.children.length > 0){
+    var c = G.objects.children[0];
+    G.objects.remove(c);
+    if (c.geometry) c.geometry.dispose();
+    if (c.material) c.material.dispose();
+  }
+
+  var placed = [];   // {x, y, r}
+  var i, tries, ok, x, y, r;
+
+  function tryPlace(rr){
+    if (rr < 1) rr = 1;
+    var lo = rr + 1.5, hi = SPACE.x - rr - 1.5;
+    if (hi <= lo) return null;
+    for (var t=0; t<80; t++){
+      var px = randRange(lo, hi), py = randRange(lo, hi);
+      var good = true;
+      for (var j=0; j<placed.length; j++){
+        var dx = px - placed[j].x, dy = py - placed[j].y;
+        var dmin = (rr + placed[j].r) * 0.72;
+        if (Math.sqrt(dx*dx + dy*dy) < dmin){ good = false; break; }
+      }
+      if (good) return { x:px, y:py };
+    }
+    return { x:randRange(lo,hi), y:randRange(lo,hi) };
+  }
+
+  // 10 个长方体：长宽高各 1~10m，坐落于地面
+  for (i=0; i<10; i++){
+    var sx = randRange(1,10), sy = randRange(1,10), sz = randRange(1,10);
+    r = 0.5 * Math.sqrt(sx*sx + sy*sy);
+    var p = tryPlace(r);
+    var mat = new THREE.MeshLambertMaterial({ color: CUBE_COLORS[i % CUBE_COLORS.length] });
+    var mesh = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+    mesh.position.set(p.x, p.y, sz/2);
+    G.objects.add(mesh);
+    var wire = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry),
+      new THREE.LineBasicMaterial({ color: 0x20202e })
+    );
+    wire.position.copy(mesh.position);
+    G.objects.add(wire);
+    placed.push({ x:p.x, y:p.y, r:r });
+  }
+
+  // 10 个球体：半径 1~10m，坐落于地面
+  for (i=0; i<10; i++){
+    var rad = randRange(1,10);
+    var p2 = tryPlace(rad);
+    var smat = new THREE.MeshLambertMaterial({ color: SPH_COLORS[i % SPH_COLORS.length] });
+    var sph = new THREE.Mesh(new THREE.SphereGeometry(rad, 28, 20), smat);
+    sph.position.set(p2.x, p2.y, rad);
+    G.objects.add(sph);
+    placed.push({ x:p2.x, y:p2.y, r:rad });
+  }
+}
+
+/* ---------- (2) 视点轨迹 + 中心轴 ---------- */
+function buildTraj(){
+  trajGroup = new THREE.Group();
+
+  // 中心轴：(50,50) 处竖直线，0 → H+20
+  var axis = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(50,50,0), new THREE.Vector3(50,50,200)
+    ]),
+    new THREE.LineDashedMaterial({ color:0x7bd88f, dashSize:3, gapSize:2 })
+  );
+  axis.computeLineDistances();
+  trajGroup.add(axis);
+  var la = makeLabel('中心轴', '#7bd88f', 0.05); la.position.set(50,50,150); trajGroup.add(la);
+
+  // 轨迹圆（在 z=H 平面）
+  G.orbit = new THREE.Line(
+    new THREE.BufferGeometry(),
+    new THREE.LineBasicMaterial({ color:0xffd166 })
+  );
+  trajGroup.add(G.orbit);
+
+  // 视点标记
+  cruiseMarker = new THREE.Mesh(
+    new THREE.SphereGeometry(3.2, 20, 14),
+    new THREE.MeshBasicMaterial({ color:0xffd166 })
+  );
+  trajGroup.add(cruiseMarker);
+  G.markerLabel = makeLabel('视点 V', '#ffd166', 0.055);
+  trajGroup.add(G.markerLabel);
+
+  scene.add(trajGroup);
+  G.traj = trajGroup;
+}
+
+/* ---------- (3) 视线方向 ---------- */
+function buildLOS(){
+  losGroup = new THREE.Group();
+
+  // 注视点
+  var t = new THREE.Mesh(
+    new THREE.SphereGeometry(2.2, 20, 14),
+    new THREE.MeshBasicMaterial({ color:0xffffff })
+  );
+  t.position.copy(TARGET);
+  losGroup.add(t);
+  var lt = makeLabel('注视点 (50,50,0)', '#ffffff', 0.05);
+  lt.position.copy(TARGET).add(new THREE.Vector3(0, 0, -9));
+  losGroup.add(lt);
+
+  // 视线
+  sightLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+    new THREE.LineDashedMaterial({ color:0xff5555, dashSize:3, gapSize:1.8 })
+  );
+  losGroup.add(sightLine);
+
+  // 视锥
+  camHelper = new THREE.CameraHelper(cruiseCam);
+  camHelper.material.color = new THREE.Color(0x66d9e8);
+  losGroup.add(camHelper);
+
+  scene.add(losGroup);
+  G.los = losGroup;
+}
+
+/* ---------- 更新巡航相机与相关几何 ---------- */
+function updateCruise(){
+  var px = CENTER.x + params.R * Math.cos(theta);
+  var py = CENTER.y + params.R * Math.sin(theta);
+  var pz = params.H;
+  cruiseCam.position.set(px, py, pz);
+  cruiseCam.up.set(0, 0, 1);
+  cruiseCam.lookAt(TARGET);
+  cruiseCam.updateMatrixWorld();
+
+  cruiseMarker.position.set(px, py, pz);
+  G.markerLabel.position.set(px, py, pz + 7);
+
+  // 视线
+  sightLine.geometry.setFromPoints([cruiseCam.position.clone(), TARGET.clone()]);
+  sightLine.computeLineDistances();
+
+  // 轨迹圆（仅在 R 或 H 变化时重建）
+  if (params.R !== lastR || params.H !== lastH){
+    var pts = [];
+    for (var i=0; i<=96; i++){
+      var a = i/96 * Math.PI * 2;
+      pts.push(new THREE.Vector3(CENTER.x + params.R*Math.cos(a), CENTER.y + params.R*Math.sin(a), params.H));
+    }
+    G.orbit.geometry.setFromPoints(pts);
+    lastR = params.R; lastH = params.H;
+  }
+
+  // 视锥
+  if (showFrustum){
+    camHelper.visible = true;
+    camHelper.update();
+  } else {
+    camHelper.visible = false;
+  }
+
+  var deg = (theta * 180 / Math.PI) % 360;
+  if (deg < 0) deg += 360;
+  document.getElementById('insetStat').innerHTML =
+    'θ = ' + deg.toFixed(5) + '°<br>V = (' + px.toFixed(5) + ', ' + py.toFixed(5) + ', ' + pz.toFixed(5) + ')';
+}
+
+/* ---------- 动画 ---------- */
+function animate(){
+  requestAnimationFrame(animate);
+  var dt = clock.getDelta();
+
+  if (playing){
+    theta += (Math.PI * 2 / params.T) * dt;
+    if (theta > Math.PI*2) theta -= Math.PI*2;
+  }
+  updateCruise();
+  controls.update();
+
+  var W = window.innerWidth, H = window.innerHeight;
+
+  // 主视图
+  renderer.setScissorTest(false);
+  renderer.setViewport(0, 0, W, H);
+  renderer.render(scene, camera);
+
+  // 第一人称小窗
+  if (showInset){
+    var tv = G.traj.visible, lv = G.los.visible;
+    G.traj.visible = false; G.los.visible = false;
+    renderer.setViewport(INSET.left, INSET.bottom, INSET.w, INSET.h);
+    renderer.setScissor(INSET.left, INSET.bottom, INSET.w, INSET.h);
+    renderer.setScissorTest(true);
+    renderer.render(scene, cruiseCam);
+    renderer.setScissorTest(false);
+    G.traj.visible = tv; G.los.visible = lv;
+  }
+}
+
+/* ---------- 步骤切换 ---------- */
+var STEP_GROUPS = {
+  s1:  ['space'],
+  s2:  ['space','traj'],
+  s3:  ['space','traj','los'],
+  s4:  ['space','traj','los'],
+  all: ['space','traj','los']
+};
+
+function showStep(step){
+  var keys = STEP_GROUPS[step] || STEP_GROUPS.s1;
+  Object.keys(G).forEach(function(k){
+    if (k === 'objects' || k === 'orbit' || k === 'markerLabel') return;
+    G[k].visible = (keys.indexOf(k) >= 0);
+  });
+  if (step === 's4'){ playing = true; syncPlayBtn(); }
+  document.getElementById('info').innerHTML = infoHTML(step);
+  var btns = document.querySelectorAll('#panel button[data-step]');
+  for (var i=0;i<btns.length;i++){
+    btns[i].classList.toggle('active', btns[i].getAttribute('data-step') === step);
+  }
+}
+
+function syncPlayBtn(){
+  var b = document.getElementById('playBtn');
+  b.textContent = playing ? '暂停' : '播放';
+  b.classList.toggle('paused', !playing);
+}
+
+function bindUI(){
+  var btns = document.querySelectorAll('#panel button[data-step]');
+  for (var i=0;i<btns.length;i++){
+    btns[i].addEventListener('click', function(){ showStep(this.getAttribute('data-step')); });
+  }
+  document.getElementById('resetView').addEventListener('click', function(){
+    camera.position.set(215,-195,150);
+    controls.target.set(50,50,30);
+    controls.update();
+  });
+  document.getElementById('playBtn').addEventListener('click', function(){
+    playing = !playing; syncPlayBtn();
+  });
+  document.getElementById('regenBtn').addEventListener('click', function(){
+    generateObjects();
+  });
+
+  function bindSlider(id, out, key, unit, after){
+    var el = document.getElementById(id), o = document.getElementById(out);
+    el.addEventListener('input', function(){
+      params[key] = parseFloat(this.value);
+      o.textContent = this.value + (unit||'');
+      if (after) after();
+    });
+  }
+  bindSlider('sR','vR','R',' m');
+  bindSlider('sH','vH','H',' m');
+  bindSlider('sT','vT','T',' s');
+  bindSlider('sF','vF','fov','°', function(){
+    cruiseCam.fov = params.fov;
+    cruiseCam.updateProjectionMatrix();
+  });
+
+  document.getElementById('cFrustum').addEventListener('change', function(){ showFrustum = this.checked; });
+  document.getElementById('cInset').addEventListener('change', function(){
+    showInset = this.checked;
+    document.getElementById('insetFrame').classList.toggle('on', showInset);
+  });
+}
+
+/* ---------- 说明文字 ---------- */
+function infoHTML(step){
+  var s = '';
+  if (step === 's1'){
+    s += '<h3>(1) 三维空间与随机物体</h3>';
+    s += '<p>空间尺寸：</p>';
+    s += '<div class="eq">X: 0 ~ 100 m\nY: 0 ~ 100 m\nZ: 0 ~  40 m （Z 轴向上）</div>';
+    s += '<p>随机生成（均坐落于地面 z=0 上）：</p>';
+    s += '<ul>';
+    s += '<li><span class="k">10 个长方体</span>：长 / 宽 / 高各在 <b>1 m ~ 10 m</b> 间随机取值（橙色系）</li>';
+    s += '<li><span class="k">10 个球体</span>：半径在 <b>1 m ~ 10 m</b> 间随机取值（蓝色系）</li>';
+    s += '</ul>';
+    s += '<p>可对物体做了轻量的重叠规避（拒绝采样），保证画面不糊成一团。</p>';
+    s += '<p class="k">点击「重新随机物体」可换一组随机布局。</p>';
+    s += '<p>蓝色线框 = 空间边界；网格 = 地面 z=0。</p>';
+  }
+  else if (step === 's2'){
+    s += '<h3>(2) 视点轨迹：绕中心轴旋转</h3>';
+    s += '<p><span class="k">视点</span>位于 <b>100 m 高</b>的水平平面（z = 100 m）内，绕<span class="k">中心轴</span>旋转。</p>';
+    s += '<div class="eq">中心轴：过 (50, 50) 的竖直直线\n视点高度：z = ' + params.H + ' m\n轨道半径：R = ' + params.R + ' m\n\n视点参数方程：\n  x = 50 + R·cos(θ)\n  y = 50 + R·sin(θ)\n  z = ' + params.H + '</div>';
+    s += '<p class="k">黄色圆 = 视点运动轨迹；绿色虚线 = 中心轴；黄色小球 = 当前视点 V。</p>';
+    s += '<p>θ 为绕中心轴转过的角度，随时间匀速增加，周期 T = ' + params.T + ' s。</p>';
+  }
+  else if (step === 's3'){
+    s += '<h3>(3) 视线方向：始终朝向点 (50,50,0)</h3>';
+    s += '<p>无论视点转到哪个方位角，<span class="k">视线方向始终锁定</span>空间底部中心点：</p>';
+    s += '<div class="eq">注视点 TARGET = (50, 50, 0)\n\n视线向量 = TARGET - V\n        = (' + (50-cruiseCam.position.x).toFixed(5) + ', ' + (50-cruiseCam.position.y).toFixed(5) + ', ' + (0-cruiseCam.position.z).toFixed(5) + ')\n\n视点 V = (' + cruiseCam.position.x.toFixed(5) + ', ' + cruiseCam.position.y.toFixed(5) + ', ' + cruiseCam.position.z.toFixed(5) + ')</div>';
+    s += '<p class="k">红色虚线 = 视线；白色小球 = 注视点 (50,50,0)；青色线框 = 相机视锥。</p>';
+    s += '<p>这就是「动态透视」的核心：<b>视点动、注视点不动</b>，于是场景中物体的透视投影随时间连续变化。</p>';
+  }
+  else if (step === 's4'){
+    s += '<h3>(4) 动态巡航</h3>';
+    s += '<p>视点按参数方程匀速绕行，视线持续朝向 (50,50,0)，形成<span class="k">3D 巡航动态透视</span>。</p>';
+    s += '<div class="eq">θ(t) = 2π·t / T      （T = ' + params.T + ' s）\n\nV(t) = ( 50 + R·cos θ(t),\n         50 + R·sin θ(t),\n         ' + params.H + ' )\n\n视线：V(t) → (50, 50, 0)</div>';
+    s += '<p class="k">左下角小窗 = 第一人称巡航视角（实时透视画面）。</p>';
+    s += '<p>可调参数：</p>';
+    s += '<ul>';
+    s += '<li>轨道半径 R（默认 90 m）</li>';
+    s += '<li>视点高度 H（默认 100 m）</li>';
+    s += '<li>旋转周期 T（默认 20 s，越小越快）</li>';
+    s += '<li>视场角 FOV（默认 50°）</li>';
+    s += '</ul>';
+  }
+  else if (step === 'all'){
+    s += '<h3>全部显示</h3>';
+    s += '<p>同时显示：三维空间 + 随机物体 + 视点轨迹 + 中心轴 + 视线方向 + 视锥。</p>';
+    s += '<div class="eq">V = (' + cruiseCam.position.x.toFixed(5) + ', ' + cruiseCam.position.y.toFixed(5) + ', ' + cruiseCam.position.z.toFixed(5) + ')\n注视点 = (50, 50, 0)\nR = ' + params.R + ' m,  H = ' + params.H + ' m,  T = ' + params.T + ' s</div>';
+    s += '<p class="k">建议：点击左侧 (1)~(4) 可分题逐步查看。</p>';
+  }
+  return s;
+}
+</script>
+</body>
+</html>

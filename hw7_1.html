@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>作业 7.1 — 透视坐标系与方向余弦法</title>
+<style>
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;
+  background:#12121f;font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;color:#e8e8f0;}
+#app{position:fixed;inset:0;}
+canvas{display:block;}
+
+#panel{position:fixed;top:12px;left:12px;width:300px;max-height:calc(100vh - 24px);overflow-y:auto;
+  background:rgba(22,22,38,.93);border:1px solid #3a3a5c;border-radius:10px;padding:12px 14px;
+  box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:10;}
+#panel h2{margin:0 0 2px;font-size:16px;color:#7fd4ff;}
+#panel .sub{font-size:11.5px;color:#8e8ea8;margin-bottom:12px;line-height:1.6;}
+.grp{margin-bottom:11px;}
+.grp-title{font-size:11.5px;color:#7bd88f;margin-bottom:6px;font-weight:bold;}
+.btn-row{display:flex;flex-wrap:wrap;gap:5px;}
+button{background:#2a2a44;border:1px solid #4a4a70;color:#d6d6e4;border-radius:6px;padding:6px 9px;
+  font-size:12px;cursor:pointer;transition:.15s;font-family:inherit;}
+button:hover{background:#3a3a5e;border-color:#6a6a9a;color:#fff;}
+button.active{background:#2b6cb0;border-color:#5aa9ff;color:#fff;font-weight:bold;}
+button.wide{width:100%;text-align:left;}
+
+#info{position:fixed;top:12px;right:12px;width:345px;max-height:calc(100vh - 24px);overflow:auto;
+  background:rgba(22,22,38,.93);border:1px solid #3a3a5c;border-radius:10px;padding:12px 14px;
+  box-shadow:0 6px 24px rgba(0,0,0,.55);z-index:10;font-size:13px;line-height:1.7;}
+#info h3{margin:0 0 9px;font-size:14px;color:#ffd166;}
+#info p{margin:6px 0;}
+#info ul{margin:6px 0;padding-left:18px;}
+#info li{margin:3px 0;}
+.eq{background:#181830;border-left:3px solid #4a9eff;padding:7px 10px;margin:8px 0;
+  font-family:Consolas,"Courier New",monospace;font-size:12px;white-space:pre;overflow-x:auto;
+  border-radius:0 5px 5px 0;color:#cfe8ff;line-height:1.6;}
+table.mat{border-collapse:collapse;margin:9px 0;font-family:Consolas,monospace;font-size:12.5px;}
+table.mat td{border:1px solid #4a4a70;padding:4px 6px;text-align:center;min-width:54px;color:#cfe8ff;font-size:11.5px;}
+table.mat td.hdr{background:#2a2a44;color:#9ab;font-weight:bold;}
+table.mat td.rl{background:#2a2a44;color:#9ab;font-weight:bold;}
+.k{color:#ffd166;font-weight:bold;}
+.cc{color:#5ce1e6;} .ca{color:#ffa94d;} .cb{color:#ff7bff;} .ch{color:#c0c0d0;}
+
+#hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);
+  background:rgba(22,22,38,.86);border:1px solid #3a3a5c;border-radius:8px;padding:7px 16px;
+  font-size:12px;color:#9a9ab8;z-index:10;white-space:nowrap;}
+#hint b{color:#7fd4ff;}
+
+.legend{margin-top:12px;padding-top:10px;border-top:1px solid #3a3a5c;font-size:11.5px;
+  color:#9a9ab8;line-height:1.9;}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px;}
+
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:#12121f;color:#7fd4ff;font-size:14px;z-index:100;line-height:1.9;padding:20px;}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div id="panel">
+  <h2>作业 7.1 — 透视坐标系</h2>
+  <div class="sub">自然坐标系 OXYZ（<b>Z 轴向上</b>）<br>视点 V(10,20,30) &nbsp; 物点 D(10,8,6)</div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button class="wide" data-step="s1">(1) 自然坐标系 / V / D / 视轴 VD</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="grp-title">(2) 确定向量 a、b、c，建立透视坐标系</div>
+    <div class="btn-row">
+      <button data-step="s2">c（视轴单位向量）</button>
+      <button data-step="s3">h = [0,0,1]</button>
+      <button data-step="s4">a = h × c</button>
+      <button data-step="s5">b = c × a</button>
+      <button class="wide" data-step="s6">透视坐标系 O'X'Y'Z'</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="grp-title">(3) 绘制方向位置图（3 个）</div>
+    <div class="btn-row">
+      <button data-step="s7">O'X' 方向位置图</button>
+      <button data-step="s8">O'Y' 方向位置图</button>
+      <button data-step="s9">O'Z' 方向位置图</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button class="wide" data-step="s10">(4) 透视变换矩阵 T(3,3)</button>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="btn-row">
+      <button data-step="all">显示全部</button>
+      <button id="resetView">重置视角</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <div><i style="background:#ff5555"></i>自然 X 轴 &nbsp;<i style="background:#55ff55"></i>自然 Y 轴 &nbsp;<i style="background:#5588ff"></i>自然 Z 轴（上）</div>
+    <div><i style="background:#ffff55"></i>视点 V &nbsp;<i style="background:#ff99ff"></i>物点 D &nbsp;<i style="background:#ffffff"></i>视轴 VD</div>
+    <div><i style="background:#ffa94d"></i>O'X' 轴 / 向量 a &nbsp;<i style="background:#ff7bff"></i>O'Y' 轴 / 向量 b</div>
+    <div><i style="background:#5ce1e6"></i>O'Z' 轴 / 向量 c &nbsp;<i style="background:#c0c0d0"></i>中间向量 h</div>
+  </div>
+</div>
+
+<div id="info"></div>
+
+<div id="hint"><b>左键拖动</b>旋转 · <b>滚轮</b>缩放 · <b>右键拖动</b>平移 · 点击左侧按钮切换题目</div>
+
+<div id="loading">正在从 CDN 加载 Three.js …<br><span style="font-size:12px;color:#8e8ea8">（首次打开需联网）</span></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+window.addEventListener('load', function(){
+  var ld = document.getElementById('loading');
+  if (typeof THREE === 'undefined') {
+    ld.innerHTML = 'Three.js 加载失败<br><span style="font-size:12px;color:#ff9a9a">本可视化需要联网从 CDN 加载 Three.js，请检查网络后刷新页面。</span>';
+    ld.style.color = '#ff6b6b';
+    return;
+  }
+  if (typeof THREE.OrbitControls === 'undefined') {
+    ld.innerHTML = 'OrbitControls 加载失败<br><span style="font-size:12px;color:#ff9a9a">请检查网络后刷新页面。</span>';
+    ld.style.color = '#ff6b6b';
+    return;
+  }
+  ld.style.display = 'none';
+  try { init(); }
+  catch(e){ ld.style.display='flex'; ld.style.color='#ff6b6b'; ld.innerHTML='初始化出错：'+e.message; }
+});
+
+var V, D, vd, vdLen, c, h, aRaw, a, b;
+
+function computeMath(){
+  V = new THREE.Vector3(10, 20, 30);
+  D = new THREE.Vector3(10, 8, 6);
+  vd    = new THREE.Vector3().subVectors(D, V);
+  vdLen = vd.length();
+  c = vd.clone().normalize();
+  h = new THREE.Vector3(0, 0, 1);
+  aRaw = new THREE.Vector3().crossVectors(h, c);
+  a    = aRaw.clone().normalize();
+  b    = new THREE.Vector3().crossVectors(c, a);
+}
+
+function vecStr(v){ return '(' + v.x.toFixed(5) + ', ' + v.y.toFixed(5) + ', ' + v.z.toFixed(5) + ')'; }
+function rowFmt(v){ return '[' + v.x.toFixed(5) + '  ' + v.y.toFixed(5) + '  ' + v.z.toFixed(5) + ']'; }
+
+function roundRectPath(ctx,x,y,w,hh,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,hh-r); ctx.quadraticCurveTo(x+w,hh,x+w-r,hh);
+  ctx.lineTo(x+r,hh); ctx.quadraticCurveTo(x,hh,x,hh-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath();
+}
+
+function makeLabel(text, color, scale){
+  color = color || '#ffffff';
+  scale = scale || 0.055;
+  var fontSize = 44, pad = 13;
+  var mc = document.createElement('canvas');
+  var mctx = mc.getContext('2d');
+  mctx.font = 'bold ' + fontSize + 'px "Microsoft YaHei", sans-serif';
+  var w = Math.ceil(mctx.measureText(text).width) + pad*2;
+  var hh = fontSize + pad*2;
+  var cv = document.createElement('canvas');
+  cv.width = w; cv.height = hh;
+  var ctx = cv.getContext('2d');
+  ctx.font = 'bold ' + fontSize + 'px "Microsoft YaHei", sans-serif';
+  ctx.fillStyle = 'rgba(16,16,30,0.82)';
+  roundRectPath(ctx, 0, 0, w, hh, 11); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,120,170,0.6)'; ctx.lineWidth = 2;
+  roundRectPath(ctx, 1, 1, w-2, hh-2, 10); ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, pad, hh/2 + 1);
+  var tex = new THREE.CanvasTexture(cv);
+  tex.needsUpdate = true;
+  var mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+  var sp = new THREE.Sprite(mat);
+  sp.scale.set(w*scale, hh*scale, 1);
+  sp.renderOrder = 999;
+  return sp;
+}
+
+function makeDashedLine(pts, color, dash, gap){
+  var geo = new THREE.BufferGeometry().setFromPoints(pts);
+  var mat = new THREE.LineDashedMaterial({ color: color, dashSize: dash||0.7, gapSize: gap||0.45 });
+  var line = new THREE.Line(geo, mat);
+  line.computeLineDistances();
+  return line;
+}
+
+function makePoint(pos, color, r){
+  var m = new THREE.Mesh(
+    new THREE.SphereGeometry(r||0.8, 24, 18),
+    new THREE.MeshBasicMaterial({ color: color })
+  );
+  m.position.copy(pos);
+  return m;
+}
+
+function makeArrow(origin, dir, len, color, headLen){
+  var hl = headLen || (len*0.13);
+  return new THREE.ArrowHelper(dir.clone().normalize(), origin.clone(), len, color, hl, hl*0.55);
+}
+
+var scene, camera, renderer, controls;
+var G = {};
+
+function init(){
+  computeMath();
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x12121f);
+
+  camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 3000);
+  camera.up.set(0, 0, 1);
+  camera.position.set(62, -66, 44);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  document.getElementById('app').appendChild(renderer.domElement);
+
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.target.set(10, 14, 15);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.update();
+
+  buildBase();
+  buildPoints();
+  buildVectors();
+  buildCoords();
+  buildDecomps();
+
+  bindUI();
+  showStep('s1');
+
+  window.addEventListener('resize', onResize);
+  animate();
+}
+
+function onResize(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function animate(){
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+function buildBase(){
+  var g = new THREE.Group();
+  var O = new THREE.Vector3(0,0,0);
+  var L = 42;
+
+  g.add(makeArrow(O, new THREE.Vector3(1,0,0), L, 0xff5555, 2.2));
+  g.add(makeArrow(O, new THREE.Vector3(0,1,0), L, 0x55ff55, 2.2));
+  g.add(makeArrow(O, new THREE.Vector3(0,0,1), L, 0x5588ff, 2.2));
+
+  var lx = makeLabel('X', '#ff8888'); lx.position.set(L+3.4, 0, 0); g.add(lx);
+  var ly = makeLabel('Y', '#88ff88'); ly.position.set(0, L+3.4, 0); g.add(ly);
+  var lz = makeLabel('Z (上)', '#88aaff'); lz.position.set(0, 0, L+3.8); g.add(lz);
+  var lo = makeLabel('O', '#dddddd', 0.045); lo.position.set(-3.2, -3.2, 0); g.add(lo);
+
+  var grid = new THREE.GridHelper(80, 16, 0x445577, 0x2a2a44);
+  grid.rotation.x = Math.PI/2;
+  g.add(grid);
+
+  scene.add(g);
+  G.base = g;
+}
+
+function buildPoints(){
+  var g = new THREE.Group();
+
+  g.add(makePoint(V, 0xffff55, 0.9));
+  g.add(makePoint(D, 0xff99ff, 0.9));
+
+  var lv = makeLabel('V(10,20,30)', '#ffff88'); lv.position.copy(V).add(new THREE.Vector3(0,0,4.2)); g.add(lv);
+  var ld = makeLabel('D(10,8,6)', '#ffbbff');   ld.position.copy(D).add(new THREE.Vector3(0,0,-4.2)); g.add(ld);
+
+  g.add(makeDashedLine([V.clone(), D.clone()], 0xffffff, 1.1, 0.7));
+
+  var mid = V.clone().add(D).multiplyScalar(0.5);
+  var lvd = makeLabel('视轴 VD', '#ffffff', 0.05);
+  lvd.position.copy(mid).add(new THREE.Vector3(6.5, 0, 0));
+  g.add(lvd);
+
+  scene.add(g);
+  G.pts = g;
+}
+
+function buildVectors(){
+  // c
+  var gc = new THREE.Group();
+  var Lc = 15;
+  gc.add(makeArrow(V, c, Lc, 0x5ce1e6, 2.0));
+  var lc = makeLabel('c', '#5ce1e6'); lc.position.copy(V).addScaledVector(c, Lc+2.8); gc.add(lc);
+  scene.add(gc); G.c = gc;
+
+  // h
+  var gh = new THREE.Group();
+  var Lh = 11;
+  gh.add(makeArrow(V, h, Lh, 0xc0c0d0, 1.8));
+  var lh = makeLabel('h=[0,0,1]', '#c0c0d0'); lh.position.copy(V).addScaledVector(h, Lh+3.2); gh.add(lh);
+  scene.add(gh); G.h = gh;
+
+  // a
+  var ga = new THREE.Group();
+  var La = 15;
+  ga.add(makeArrow(V, a, La, 0xffa94d, 2.0));
+  var la = makeLabel('a', '#ffa94d'); la.position.copy(V).addScaledVector(a, La+2.8); ga.add(la);
+  scene.add(ga); G.a = ga;
+
+  // b
+  var gb = new THREE.Group();
+  var Lb = 13;
+  gb.add(makeArrow(V, b, Lb, 0xff7bff, 2.0));
+  var lb = makeLabel('b', '#ff7bff'); lb.position.copy(V).addScaledVector(b, Lb+2.8); gb.add(lb);
+  scene.add(gb); G.b = gb;
+}
+
+function buildCoords(){
+  var g = new THREE.Group();
+  var L = 19;
+
+  g.add(makeArrow(V, a, L, 0xffa94d, 2.3));
+  g.add(makeArrow(V, b, L, 0xff7bff, 2.3));
+  g.add(makeArrow(V, c, L, 0x5ce1e6, 2.3));
+
+  var lxp = makeLabel("O'X'", '#ffa94d'); lxp.position.copy(V).addScaledVector(a, L+3.2); g.add(lxp);
+  var lyp = makeLabel("O'Y'", '#ff7bff'); lyp.position.copy(V).addScaledVector(b, L+3.2); g.add(lyp);
+  var lzp = makeLabel("O'Z'", '#5ce1e6'); lzp.position.copy(V).addScaledVector(c, L+3.2); g.add(lzp);
+
+  var lop = makeLabel("O' = V", '#ffffff', 0.05);
+  lop.position.copy(V).add(new THREE.Vector3(0, 0, 4.6)); g.add(lop);
+
+  scene.add(g);
+  G.coords = g;
+}
+
+/* 方向位置图：轴向量 + 水平投影 + 竖直分量 */
+function makeDecomp(dir, color, name){
+  var g = new THREE.Group();
+  var L = 15;
+  var tip  = V.clone().addScaledVector(dir, L);
+  var proj = new THREE.Vector3(tip.x, tip.y, V.z);
+
+  g.add(makeDashedLine([V.clone(), proj.clone()], 0x8899bb, 0.8, 0.5));
+  g.add(makeDashedLine([proj.clone(), tip.clone()], 0x8899bb, 0.8, 0.5));
+
+  g.add(makeArrow(V, dir, L, color, 2.1));
+  var ln = makeLabel(name, '#' + color.toString(16).padStart(6,'0'));
+  ln.position.copy(tip).addScaledVector(dir, 3.0);
+  g.add(ln);
+
+  var lp = makeLabel('水平投影', '#aab4d4', 0.045);
+  lp.position.copy(V.clone().add(proj).multiplyScalar(0.5)).add(new THREE.Vector3(0, 0, -2.6));
+  g.add(lp);
+
+  return g;
+}
+
+function buildDecomps(){
+  var dx = makeDecomp(a, 0xffa94d, "O'X'"); scene.add(dx); G.dX = dx;
+  var dy = makeDecomp(b, 0xff7bff, "O'Y'"); scene.add(dy); G.dY = dy;
+  var dz = makeDecomp(c, 0x5ce1e6, "O'Z'"); scene.add(dz); G.dZ = dz;
+}
+
+/* ---------- 步骤切换 ---------- */
+var STEP_GROUPS = {
+  s1:  ['base','pts'],
+  s2:  ['base','pts','c'],
+  s3:  ['base','pts','h'],
+  s4:  ['base','pts','h','c','a'],
+  s5:  ['base','pts','c','a','b'],
+  s6:  ['base','pts','coords'],
+  s7:  ['base','pts','dX'],
+  s8:  ['base','pts','dY'],
+  s9:  ['base','pts','dZ'],
+  s10: ['base','pts','coords'],
+  all: ['base','pts','c','h','a','b','coords','dX','dY','dZ']
+};
+
+function showStep(step){
+  var keys = STEP_GROUPS[step] || STEP_GROUPS.s1;
+  Object.keys(G).forEach(function(k){ G[k].visible = (keys.indexOf(k) >= 0); });
+  document.getElementById('info').innerHTML = infoHTML(step);
+  var btns = document.querySelectorAll('#panel button[data-step]');
+  for (var i=0;i<btns.length;i++){
+    btns[i].classList.toggle('active', btns[i].getAttribute('data-step') === step);
+  }
+}
+
+function bindUI(){
+  var btns = document.querySelectorAll('#panel button[data-step]');
+  for (var i=0;i<btns.length;i++){
+    btns[i].addEventListener('click', function(){ showStep(this.getAttribute('data-step')); });
+  }
+  document.getElementById('resetView').addEventListener('click', function(){
+    camera.position.set(62,-66,44);
+    controls.target.set(10,14,15);
+    controls.update();
+  });
+}
+
+/* ---------- 说明文字 ---------- */
+function infoHTML(step){
+  var s = '';
+  var r5 = Math.sqrt(5);
+  if (step === 's1'){
+    s += '<h3>(1) 自然坐标系 / 视点 V / 物点 D / 视轴 VD</h3>';
+    s += '<p>已知：</p>';
+    s += '<div class="eq">视点 V = (10, 20, 30)\n物点 D = (10, 8, 6)\n视轴 = 连线 VD</div>';
+    s += '<p>视轴向量（由 V 指向 D）：</p>';
+    s += '<div class="eq">VD = D - V = (0, -12, -24)\n|VD| = sqrt(0+144+576) = sqrt(720) = ' + vdLen.toFixed(5) + '</div>';
+    s += '<p class="k">说明：Z 轴向上，X、Y 构成水平面。黄色球为视点 V，粉色球为物点 D，白色虚线为视轴。</p>';
+  }
+  else if (step === 's2'){
+    s += '<h3>(2) 向量 c — 沿 VD 方向的单位向量</h3>';
+    s += '<p>c 是<span class="k">透视坐标系 O\'Z\' 轴</span>的方向，代表<span class="k">视觉深度方向</span>。</p>';
+    s += '<div class="eq">c = VD / |VD|\n  = (0, -12, -24) / ' + vdLen.toFixed(5) + '\n  = ' + vecStr(c) + '</div>';
+    s += '<div class="eq">精确值：c = (0, -1/sqrt(5), -2/sqrt(5))\n         = (0, -0.4472, -0.8944)</div>';
+    s += '<p>验证：|c| = ' + c.length().toFixed(5) + ' （单位向量）</p>';
+    s += '<p class="k">青色箭头即为 c，与视轴 VD 同向，由 V 指向 D。</p>';
+  }
+  else if (step === 's3'){
+    s += '<h3>(2) 中间向量 h = [0, 0, 1]</h3>';
+    s += '<p>h 是<span class="k">垂直向上</span>的中间向量，即自然坐标系 Z 轴的单位向量，用于辅助求出水平的 O\'X\' 轴。</p>';
+    s += '<div class="eq">h = [' + h.x + ', ' + h.y + ', ' + h.z + ']</div>';
+    s += '<p class="k">灰色箭头为 h，从视点 V 竖直向上。</p>';
+    s += '<p>注意：h 与 c 并不垂直，因此 h × c 的结果需要归一化才是单位向量。</p>';
+    s += '<div class="eq">h · c = ' + h.dot(c).toFixed(5) + '\n|h x c| = ' + aRaw.length().toFixed(5) + ' = 1/sqrt(5)</div>';
+  }
+  else if (step === 's4'){
+    s += '<h3>(2) 向量 a = h × c — 沿 O\'X\' 轴的单位向量</h3>';
+    s += '<p>a 由 h 与 c 叉乘得到，方向<span class="k">水平</span>，即透视坐标系的 O\'X\' 轴。</p>';
+    s += '<div class="eq">h x c = ' + vecStr(aRaw) + '\n|h x c| = ' + aRaw.length().toFixed(5) + '\n\na = (h x c) / |h x c| = ' + vecStr(a) + '</div>';
+    s += '<p>叉乘计算：</p>';
+    s += '<div class="eq">a = h x c\n  = (0,0,1) x ' + vecStr(c) + '\n  = (' + aRaw.x.toFixed(5) + ', ' + aRaw.y.toFixed(5) + ', ' + aRaw.z.toFixed(5) + ')\n  -> 归一化 = (1, 0, 0)</div>';
+    s += '<p>验证水平性：a 的 Z 分量 = ' + a.z.toFixed(5) + ' = 0，故 a 完全水平，沿 +X 方向。</p>';
+    s += '<p class="k">橙色箭头为 a。图中同时保留 h（灰）与 c（青）以体现叉乘关系。</p>';
+  }
+  else if (step === 's5'){
+    s += '<h3>(2) 向量 b = c × a — 沿 O\'Y\' 轴的单位向量</h3>';
+    s += '<p>b 由 c 与 a 叉乘得到，是 O\'Y\' 轴方向，<span class="k">朝上 / 朝前</span>。</p>';
+    s += '<div class="eq">b = c x a\n  = ' + vecStr(c) + ' x ' + vecStr(a) + '\n  = ' + vecStr(b) + '</div>';
+    s += '<div class="eq">精确值：b = (0, -2/sqrt(5), 1/sqrt(5))\n         = (0, ' + (-2/r5).toFixed(5) + ', ' + (1/r5).toFixed(5) + ')</div>';
+    s += '<p>验证：</p>';
+    s += '<ul><li>|b| = ' + b.length().toFixed(5) + '（因 c 垂直 a，叉乘模为 1）</li>';
+    s += '<li>b · c = ' + b.dot(c).toFixed(5) + '，b · a = ' + b.dot(a).toFixed(5) + '（两两正交）</li>';
+    s += '<li>a × b = ' + vecStr(new THREE.Vector3().crossVectors(a,b)) + ' = c &#10003; 右手系</li></ul>';
+    s += '<p class="k">品红箭头为 b。它由视线下方向“上”偏转，故称朝上/朝前。</p>';
+  }
+  else if (step === 's6'){
+    s += '<h3>(2) 建立透视坐标系 O\'X\'Y\'Z\'</h3>';
+    s += '<p>以<span class="k">视点 V</span> 为原点 O\'，以 a、b、c 为三个坐标轴方向，建立右手透视坐标系。</p>';
+    s += '<div class="eq">原点  O\' = V = (10, 20, 30)\n\nO\'X\' 轴方向  a = ' + vecStr(a) + '\nO\'Y\' 轴方向  b = ' + vecStr(b) + '\nO\'Z\' 轴方向  c = ' + vecStr(c) + '</div>';
+    s += '<p>三轴两两正交且均为单位向量，构成<span class="k">右手正交坐标系</span>：</p>';
+    s += '<div class="eq">a x b = c &#10003;</div>';
+    s += '<p class="k">橙色 = O\'X\'（水平），品红 = O\'Y\'，青色 = O\'Z\'（视线深度方向，指向物点 D）。</p>';
+  }
+  else if (step === 's7'){
+    s += '<h3>(3)-1 O\'X\' 轴在自然坐标系下的方向位置图</h3>';
+    s += '<div class="eq">O\'X\' 单位向量 a = ' + vecStr(a) + '</div>';
+    s += '<p>在自然坐标系三轴上的分量（方向余弦）：</p>';
+    s += '<div class="eq">X 分量 (cos α1) = ' + a.x.toFixed(5) + '\nY 分量 (cos β1) = ' + a.y.toFixed(5) + '\nZ 分量 (cos γ1) = ' + a.z.toFixed(5) + '</div>';
+    s += '<p class="k">结论：a 完全沿自然 X 轴方向，水平、无 Y/Z 分量，因此其水平投影与自身重合（图中无竖直虚线段）。</p>';
+    s += '<p>灰色虚线 = 在水平面（过 V 的 XY 平面）上的投影；竖直虚线 = Z 方向分量（此处为 0）。</p>';
+  }
+  else if (step === 's8'){
+    s += '<h3>(3)-2 O\'Y\' 轴在自然坐标系下的方向位置图</h3>';
+    s += '<div class="eq">O\'Y\' 单位向量 b = ' + vecStr(b) + '</div>';
+    s += '<p>在自然坐标系三轴上的分量（方向余弦）：</p>';
+    s += '<div class="eq">X 分量 (cos α2) = ' + b.x.toFixed(5) + '\nY 分量 (cos β2) = ' + b.y.toFixed(5) + ' = -2/sqrt(5)\nZ 分量 (cos γ2) = ' + b.z.toFixed(5) + ' =  1/sqrt(5)</div>';
+    s += '<p class="k">结论：b 位于 YZ 平面内（X 分量为 0），指向 -Y 且偏上（+Z），即“朝上”。</p>';
+  }
+  else if (step === 's9'){
+    s += '<h3>(3)-3 O\'Z\' 轴在自然坐标系下的方向位置图</h3>';
+    s += '<div class="eq">O\'Z\' 单位向量 c = ' + vecStr(c) + '</div>';
+    s += '<p>在自然坐标系三轴上的分量（方向余弦）：</p>';
+    s += '<div class="eq">X 分量 (cos α3) = ' + c.x.toFixed(5) + '\nY 分量 (cos β3) = ' + c.y.toFixed(5) + ' = -1/sqrt(5)\nZ 分量 (cos γ3) = ' + c.z.toFixed(5) + ' = -2/sqrt(5)</div>';
+    s += '<p class="k">结论：c 位于 YZ 平面内，Z 分量为负，说明视线由 V 向 D 是<span class="k">斜向下</span>看（D 比 V 低 24m）。</p>';
+  }
+  else if (step === 's10'){
+    s += '<h3>(4) 方向余弦法建立透视变换矩阵 T(3,3)</h3>';
+    s += '<p>方向余弦矩阵：<span class="k">每一行</span>是新坐标系某一轴在旧（自然）坐标系中的方向余弦，即把 a、b、c 按行排列。</p>';
+    s += '<table class="mat">';
+    s += '<tr><td class="hdr"></td><td class="hdr">X 列</td><td class="hdr">Y 列</td><td class="hdr">Z 列</td><td class="hdr">轴</td></tr>';
+    s += '<tr><td class="rl">第1行 (a)</td><td>'+a.x.toFixed(5)+'</td><td>'+a.y.toFixed(5)+'</td><td>'+a.z.toFixed(5)+'</td><td class="rl">O\'X\'</td></tr>';
+    s += '<tr><td class="rl">第2行 (b)</td><td>'+b.x.toFixed(5)+'</td><td>'+b.y.toFixed(5)+'</td><td>'+b.z.toFixed(5)+'</td><td class="rl">O\'Y\'</td></tr>';
+    s += '<tr><td class="rl">第3行 (c)</td><td>'+c.x.toFixed(5)+'</td><td>'+c.y.toFixed(5)+'</td><td>'+c.z.toFixed(5)+'</td><td class="rl">O\'Z\'</td></tr>';
+    s += '</table>';
+    s += '<p class="k">即 T =</p>';
+    s += '<div class="eq">T = ' + rowFmt(a) + '\n    ' + rowFmt(b) + '\n    ' + rowFmt(c) + '</div>';
+    s += '<p>精确值（含根号）：</p>';
+    s += '<div class="eq">T = [  1       0          0      ]\n    [  0    -2/sqrt5   1/sqrt5  ]\n    [  0    -1/sqrt5  -2/sqrt5  ]</div>';
+    s += '<p>作用：把自然坐标系中的向量 (x,y,z) 变换到透视坐标系 (x\',y\',z\')：</p>';
+    s += '<div class="eq">[x\']       [x]\n[y\'] = T * [y]\n[z\']       [z]</div>';
+    s += '<p class="k">补充：完整的透视变换还需先平移到视点，即对点 P 先算 (P - V) 再左乘 T。</p>';
+  }
+  else if (step === 'all'){
+    s += '<h3>全部显示</h3>';
+    s += '<p>同时显示视轴向量 c、中间向量 h、a、b、透视坐标系 O\'X\'Y\'Z\' 以及三张方向位置图。</p>';
+    s += '<div class="eq">a = ' + vecStr(a) + '\nb = ' + vecStr(b) + '\nc = ' + vecStr(c) + '</div>';
+    s += '<p>建议：点击左侧单个按钮可分题查看，逐个理解更清晰。</p>';
+  }
+  return s;
+}
+</script>
+</body>
+</html>

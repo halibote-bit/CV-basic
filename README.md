@@ -168,6 +168,12 @@ python watermark_color_text.py          # 弹窗交互模式
 python watermark_color_text.py --no-window  # 命令行模式
 ```
 
+**作业 8.1 - 3DS 透视网格图**
+```bash
+python hw8_1.py                 # 读取同目录的 3DS.txt，显示并保存 3DS_perspective.png
+python hw8_1.py --no-window     # 只保存图片
+```
+
 ## 💡 核心知识点
 
 ### 1. 图像 I/O 和显示
@@ -204,6 +210,7 @@ python watermark_color_text.py --no-window  # 命令行模式
 | CV02 | `mycode/watermarked_analyse.py` | 数字水印 | LSB、NumPy 位操作 |
 | CV02 | `mycode/xor_image_encrypt.py` | 图片加密解密 | XOR 对称加密 |
 | CV03 | `watermark_color_text.py` | 文章隐写 | LSB、头部编码、无损格式 |
+| 作业 8.1 | `hw8_1.py` | 3DS 网格透视投影 | NumPy、OpenCV |
 
 ## ⚠️ 注意事项
 
