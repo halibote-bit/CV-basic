@@ -170,8 +170,10 @@ python watermark_color_text.py --no-window  # 命令行模式
 
 **作业 8.1 - 3DS 透视网格图**
 ```bash
-python hw8_1.py                 # 读取同目录的 3DS.txt，显示并保存 3DS_perspective.png
-python hw8_1.py --no-window     # 只保存图片
+python .\geometry_transform\ProjectionTransformation\hw8_1.py
+# 读取同目录的 3DS.txt，显示并保存结果图及关键步骤说明
+python .\geometry_transform\ProjectionTransformation\hw8_1.py --no-window
+# 不弹窗，只保存 3DS_perspective.png 和 3DS_perspective_steps.txt
 ```
 
 ## 💡 核心知识点

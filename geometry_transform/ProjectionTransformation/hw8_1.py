@@ -158,6 +158,82 @@ def render_wireframe(
         raise OSError(f"OpenCV failed to save the rendered image: {output_path}")
 
 
+def write_calculation_report(
+    points: Dict[int, np.ndarray],
+    faces: List[Tuple[int, int, int, int]],
+    pixel_by_id: Dict[int, Tuple[float, float]],
+    transform: np.ndarray,
+    report_path: Path,
+) -> None:
+    """Save the formulas and a worked point example alongside the rendered image."""
+    forward = transform[2]
+    view_distance = float(np.linalg.norm(LOOK_AT - VIEWPOINT))
+    example_id = min(points)
+    example_world = points[example_id]
+    example_camera = transform @ (example_world - VIEWPOINT)
+    example_projected = (
+        PROJECTION_DISTANCE * example_camera[:2] / example_camera[2]
+    )
+    example_pixel = pixel_by_id[example_id]
+    unique_edge_count = len(
+        {
+            tuple(sorted((face[index], face[(index + 1) % 4])))
+            for face in faces
+            for index in range(4)
+            if face[index] != face[(index + 1) % 4]
+        }
+    )
+
+    report = f"""作业 8.1：3DS 四边形网格透视投影——关键步骤
+
+步骤 1：读取并检查数据
+从 3DS.txt 读取到 {len(points)} 个三维点和 {len(faces)} 个四边形面。
+每个面由 4 个点的序号组成；所有点序号均已检查有效。
+
+步骤 2：建立视点坐标系并计算变换矩阵 T
+视点 V = {np.array2string(VIEWPOINT, precision=4)}
+目标点 D = {np.array2string(LOOK_AT, precision=4)}
+视线方向单位向量 c = (D - V) / |D - V|
+|D - V| = {view_distance:.6f}
+c = {np.array2string(forward, precision=6, suppress_small=True)}
+以自然坐标系 Z 轴 (0, 0, 1) 为向上参考方向，计算右向量
+a = normalize((0, 0, 1) × c)，再计算 b = c × a。
+T 的每一行依次为 a、b、c（方向余弦矩阵）：
+{np.array2string(transform, precision=6, suppress_small=True)}
+
+步骤 3：平移并变换到视点坐标系
+对每个自然坐标系点 P，先以视点为原点，再左乘 T：
+[xc, yc, zc]^T = T · (P - V)
+其中 zc 是点沿视线方向的深度；本程序检查并拒绝 zc <= 0 的点。
+
+步骤 4：计算投影平面坐标
+d = {PROJECTION_DISTANCE:.1f}
+xs = d · xc / zc，ys = d · yc / zc
+
+步骤 5：换算为图像设备坐标
+图像宽 × 高 = {IMAGE_WIDTH} × {IMAGE_HEIGHT}，比例 scale = {SCALE:.0f}。
+以图像中心 ({IMAGE_WIDTH // 2}, {IMAGE_HEIGHT // 2}) 为原点；图像 y 轴向下：
+xd = {IMAGE_WIDTH // 2} + scale · xs
+yd = {IMAGE_HEIGHT // 2} - scale · ys
+
+步骤 6：绘制并保存四边形网格
+沿每个四边形的 4 条边绘制线段，共去重为 {unique_edge_count} 条唯一边；
+同时标记 200 个投影点，生成 {IMAGE_WIDTH} × {IMAGE_HEIGHT} 结果图。
+
+点 {example_id:04d} 的完整计算示例
+自然坐标 P = {np.array2string(example_world, precision=4)}
+视点坐标 (xc, yc, zc) = {np.array2string(example_camera, precision=6)}
+投影平面坐标 (xs, ys) = {np.array2string(example_projected, precision=8)}
+图像像素坐标 (xd, yd) = ({example_pixel[0]:.3f}, {example_pixel[1]:.3f})
+"""
+
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        report_path.write_text(report, encoding="utf-8")
+    except OSError as exc:
+        raise OSError(f"Cannot write calculation report: {report_path}") from exc
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render the 3DS perspective wireframe.")
     parser.add_argument(
@@ -174,6 +250,12 @@ def main() -> None:
         help="Output image path (default: 3DS_perspective.png next to this script).",
     )
     parser.add_argument(
+        "--report",
+        type=Path,
+        default=Path(__file__).resolve().parent / "3DS_perspective_steps.txt",
+        help="Calculation report path (default: 3DS_perspective_steps.txt next to this script).",
+    )
+    parser.add_argument(
         "--no-window",
         action="store_true",
         help="Save the image without opening a display window.",
@@ -183,13 +265,16 @@ def main() -> None:
     points, faces = load_mesh(args.data)
     pixel_by_id, transform = perspective_project(points)
     render_wireframe(pixel_by_id, faces, args.output)
+    write_calculation_report(points, faces, pixel_by_id, transform, args.report)
 
-    print(f"Read {len(points)} points and {len(faces)} quadrilateral faces from: {args.data}")
-    print("Perspective coordinate transform T (camera axes as rows):")
+    print(f"步骤 1：从 {args.data} 读取 {len(points)} 个点、{len(faces)} 个四边形面。")
+    print("步骤 2：视点坐标系变换矩阵 T（各行依次为 a、b、c）：")
     print(np.array2string(transform, precision=6, suppress_small=True))
-    print("Projection: xs = d * xc / zc, ys = d * yc / zc, with d = 1.0")
-    print(f"Image coordinates: xd = 400 + 500 * xs, yd = 300 - 500 * ys")
-    print(f"Saved {IMAGE_WIDTH}x{IMAGE_HEIGHT} image to: {args.output}")
+    print("步骤 3：将点平移到视点 V，再乘 T 得到视点坐标 (xc, yc, zc)。")
+    print(f"步骤 4：透视投影 xs=d*xc/zc, ys=d*yc/zc，d={PROJECTION_DISTANCE:.1f}。")
+    print(f"步骤 5：设备坐标 xd=400+500*xs，yd=300-500*ys。")
+    print(f"步骤 6：绘制四边形边线并保存 {IMAGE_WIDTH}x{IMAGE_HEIGHT} 图像：{args.output}")
+    print(f"关键步骤和点 {min(points):04d} 的计算示例已写入：{args.report}")
 
     if not args.no_window:
         image = cv2.imread(str(args.output))
