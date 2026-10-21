@@ -175,6 +175,9 @@ python .\geometry_transform\ProjectionTransformation\hw8_1.py
 python .\geometry_transform\ProjectionTransformation\hw8_1.py --no-window
 # 不弹窗，只保存 3DS_perspective.png 和 3DS_perspective_steps.txt
 ```
+需要从世界坐标系交互查看模型时，浏览器打开
+`geometry_transform/ProjectionTransformation/3DS_world_view.html`，点击“选择 3DS.txt”
+载入同目录的数据文件。左键拖动可旋转，滚轮缩放，右键拖动平移。
 
 ## 💡 核心知识点
 

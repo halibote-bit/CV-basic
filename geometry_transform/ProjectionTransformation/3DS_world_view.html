@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3DS 世界坐标系交互查看</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body {
+      background: #101522;
+      color: #e8edf7;
+      font-family: "Microsoft YaHei", "Segoe UI", sans-serif;
+    }
+    #app, canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #panel {
+      position: fixed;
+      z-index: 2;
+      top: 16px;
+      left: 16px;
+      width: min(330px, calc(100vw - 32px));
+      padding: 16px;
+      border: 1px solid #34415b;
+      border-radius: 12px;
+      background: rgba(18, 25, 40, .94);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    }
+    h1 { margin: 0 0 6px; font-size: 18px; color: #f4f7ff; }
+    .sub { margin-bottom: 14px; color: #aab6cc; font-size: 12px; line-height: 1.6; }
+    button, .file-button {
+      display: inline-block;
+      padding: 8px 11px;
+      border: 1px solid #4c6387;
+      border-radius: 7px;
+      background: #243550;
+      color: #eff5ff;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover, .file-button:hover { background: #30486b; }
+    input[type="file"] { display: none; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .checks { display: flex; gap: 15px; margin-top: 12px; color: #c5cee0; font-size: 12px; }
+    .checks label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
+    #status {
+      min-height: 36px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #303b50;
+      color: #9fe3b1;
+      font-size: 12px;
+      line-height: 1.6;
+      white-space: pre-line;
+    }
+    #status.error { color: #ff9b9b; }
+    #hint {
+      position: fixed;
+      z-index: 2;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 9px 14px;
+      border: 1px solid #34415b;
+      border-radius: 20px;
+      background: rgba(18, 25, 40, .88);
+      color: #d4dced;
+      font-size: 12px;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #loading {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      background: #101522;
+      color: #cbd5e5;
+      text-align: center;
+      line-height: 1.8;
+    }
+    @media (max-width: 520px) {
+      #panel { top: 8px; left: 8px; padding: 12px; }
+      #hint { bottom: 8px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <section id="panel">
+    <h1>3DS 世界坐标系</h1>
+    <div class="sub">显示原始自然坐标中的四边形网格（Z 轴向上），可自由旋转查看。</div>
+    <div class="buttons">
+      <label class="file-button" for="meshFile">选择 3DS.txt</label>
+      <input id="meshFile" type="file" accept=".txt,text/plain">
+      <button id="resetView" type="button">重置视角</button>
+    </div>
+    <div class="checks">
+      <label><input id="showAxes" type="checkbox" checked> XYZ 坐标轴</label>
+      <label><input id="showGrid" type="checkbox" checked> XY 网格</label>
+    </div>
+    <div id="status">请点击“选择 3DS.txt”，选取本页面同目录下的数据文件。</div>
+  </section>
+  <div id="hint">左键拖动：旋转 · 滚轮：缩放 · 右键拖动：平移 · Z 轴向上</div>
+  <div id="loading">正在加载 3D 显示组件（首次打开需要联网）…</div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const loading = document.getElementById("loading");
+      const status = document.getElementById("status");
+      const app = document.getElementById("app");
+      let scene;
+      let camera;
+      let renderer;
+      let controls;
+      let modelGroup;
+      let axes;
+      let grid;
+      let initialCameraPosition;
+      let initialTarget;
+
+      function setStatus(message, isError) {
+        status.textContent = message;
+        status.classList.toggle("error", Boolean(isError));
+      }
+
+      function parseMesh(text) {
+        const points = new Map();
+        const faces = [];
+        let section = "";
+
+        for (const [index, line] of text.split(/\r?\n/).entries()) {
+          const record = line.trim();
+          if (record.toUpperCase() === "POINT DATA") {
+            section = "points";
+            continue;
+          }
+          if (["FACE DATA", "FACES DATA"].includes(record.toUpperCase())) {
+            section = "faces";
+            continue;
+          }
+          if (record.toUpperCase().startsWith("END DATA")) break;
+          if (!section || !record.includes(",")) continue;
+
+          const fields = record.split(",").map(value => value.trim());
+          const expectedFields = section === "points" ? 4 : 5;
+          if (fields.length !== expectedFields) continue;
+
+          const id = Number.parseInt(fields[0], 10);
+          const values = fields.slice(1).map(value => Number(value));
+          if (!Number.isInteger(id) || values.some(value => !Number.isFinite(value))) {
+            throw new Error(`第 ${index + 1} 行不是有效的${section === "points" ? "点" : "面"}数据。`);
+          }
+          if (section === "points") {
+            if (points.has(id)) throw new Error(`点序号 ${id} 重复。`);
+            points.set(id, values);
+          } else {
+            faces.push(values);
+          }
+        }
+
+        if (!points.size || !faces.length) {
+          throw new Error("未找到点或面数据，请确认选择的是课程提供的 3DS.txt。");
+        }
+        for (const face of faces) {
+          for (const vertexId of face) {
+            if (!points.has(vertexId)) throw new Error(`面数据引用了不存在的点 ${vertexId}。`);
+          }
+        }
+        return { points, faces };
+      }
+
+      function makeModel(mesh) {
+        if (modelGroup) {
+          scene.remove(modelGroup);
+          modelGroup.traverse(object => {
+            if (object.geometry) object.geometry.dispose();
+            if (object.material) {
+              if (Array.isArray(object.material)) object.material.forEach(item => item.dispose());
+              else object.material.dispose();
+            }
+          });
+        }
+        modelGroup = new THREE.Group();
+
+        const coordinates = Array.from(mesh.points.values());
+        const positions = coordinates.flat();
+        const pointGeometry = new THREE.BufferGeometry();
+        pointGeometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+        pointGeometry.computeBoundingSphere();
+
+        const uniqueEdges = new Set();
+        for (const face of mesh.faces) {
+          for (let i = 0; i < face.length; i += 1) {
+            const first = face[i];
+            const second = face[(i + 1) % face.length];
+            if (first === second) continue;
+            const edge = first < second ? `${first},${second}` : `${second},${first}`;
+            uniqueEdges.add(edge);
+          }
+        }
+
+        const edgePositions = [];
+        for (const edge of uniqueEdges) {
+          const [first, second] = edge.split(",").map(Number);
+          edgePositions.push(...mesh.points.get(first), ...mesh.points.get(second));
+        }
+        const edgeGeometry = new THREE.BufferGeometry();
+        edgeGeometry.setAttribute("position", new THREE.Float32BufferAttribute(edgePositions, 3));
+        const wireframe = new THREE.LineSegments(
+          edgeGeometry,
+          new THREE.LineBasicMaterial({ color: 0xffb454 })
+        );
+        const vertices = new THREE.Points(
+          pointGeometry,
+          new THREE.PointsMaterial({ color: 0xffe0a3, size: 2.4, sizeAttenuation: false })
+        );
+        modelGroup.add(wireframe, vertices);
+        scene.add(modelGroup);
+
+        const bounds = new THREE.Box3().setFromObject(modelGroup);
+        const center = bounds.getCenter(new THREE.Vector3());
+        const size = bounds.getSize(new THREE.Vector3());
+        const radius = Math.max(size.x, size.y, size.z, 1);
+        const axisLength = Math.max(radius * 0.8, 50);
+
+        if (axes) scene.remove(axes);
+        axes = new THREE.AxesHelper(axisLength);
+        axes.material.depthTest = false;
+        axes.renderOrder = 2;
+        scene.add(axes);
+
+        if (grid) {
+          scene.remove(grid);
+          grid.geometry.dispose();
+          grid.material.dispose();
+        }
+        const gridSize = Math.ceil(radius * 1.5 / 10) * 10;
+        grid = new THREE.GridHelper(gridSize, Math.max(2, gridSize / 10), 0x52617b, 0x29364b);
+        grid.rotation.x = Math.PI / 2;
+        grid.position.z = 0;
+        scene.add(grid);
+
+        controls.target.copy(center);
+        camera.position.set(
+          center.x + radius * 1.5,
+          center.y - radius * 1.8,
+          center.z + radius * 1.25
+        );
+        camera.up.set(0, 0, 1);
+        camera.lookAt(center);
+        initialCameraPosition = camera.position.clone();
+        initialTarget = center.clone();
+        controls.update();
+
+        document.getElementById("showAxes").checked = true;
+        document.getElementById("showGrid").checked = true;
+        axes.visible = true;
+        grid.visible = true;
+        setStatus(
+          `已载入 ${mesh.points.size} 个点、${mesh.faces.length} 个四边形面、${uniqueEdges.size} 条网格边。\n坐标原点为 (0, 0, 0)，显示自然世界坐标。`,
+          false
+        );
+      }
+
+      function init() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x101522);
+        camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 10000);
+        camera.up.set(0, 0, 1);
+        camera.position.set(500, -700, 500);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        app.appendChild(renderer.domElement);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.screenSpacePanning = false;
+
+        document.getElementById("meshFile").addEventListener("change", async event => {
+          const file = event.target.files && event.target.files[0];
+          if (!file) return;
+          try {
+            const mesh = parseMesh(await file.text());
+            makeModel(mesh);
+          } catch (error) {
+            setStatus(error instanceof Error ? error.message : String(error), true);
+          }
+        });
+        document.getElementById("resetView").addEventListener("click", () => {
+          if (!initialCameraPosition || !initialTarget) return;
+          camera.position.copy(initialCameraPosition);
+          controls.target.copy(initialTarget);
+          camera.up.set(0, 0, 1);
+          controls.update();
+        });
+        document.getElementById("showAxes").addEventListener("change", event => {
+          if (axes) axes.visible = event.target.checked;
+        });
+        document.getElementById("showGrid").addEventListener("change", event => {
+          if (grid) grid.visible = event.target.checked;
+        });
+        window.addEventListener("resize", () => {
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        function animate() {
+          requestAnimationFrame(animate);
+          controls.update();
+          renderer.render(scene, camera);
+        }
+        animate();
+        loading.remove();
+      }
+
+      window.addEventListener("load", () => {
+        if (typeof THREE === "undefined" || typeof THREE.OrbitControls === "undefined") {
+          loading.textContent = "Three.js 加载失败。请检查网络连接后刷新页面。";
+          loading.style.color = "#ff9b9b";
+          return;
+        }
+        init();
+      });
+    }());
+  </script>
+</body>
+</html>
