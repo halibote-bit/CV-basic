@@ -25,7 +25,7 @@ Thumbs.db
 .playwright-cli
 
 #忽略测试文件
-text/
+test/
 
 #忽略测验
 quiz/
