@@ -3,12 +3,11 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .venv/
-venv/
-env/
 
-# 编辑器 / IDE
+
+# 编辑器
 .vscode/
-.idea/
+
 
 # 系统文件
 .DS_Store
@@ -27,3 +26,6 @@ Thumbs.db
 
 #忽略测试文件
 text.py
+
+#忽略测验
+quiz/
